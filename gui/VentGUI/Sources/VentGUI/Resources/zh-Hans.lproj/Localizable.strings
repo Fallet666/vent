@@ -106,3 +106,5 @@
 "Install Vent update?" = "安装 Vent 更新？";
 "Vent will close briefly and reopen after installation. macOS may ask for permission to update the helper." = "Vent 将短暂关闭，并在安装后重新打开。macOS 可能会请求更新辅助服务的权限。";
 "Continue" = "继续";
+
+"General" = "通用";

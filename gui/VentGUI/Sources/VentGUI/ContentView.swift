@@ -14,6 +14,8 @@ struct ContentView: View {
     @State private var confirmsUpdate = false
     @State private var launchAtLoginError: String?
     @State private var showsSettings = false
+    @State private var settingsSection = SettingsSection.general
+    @State private var settingsContentHeight: CGFloat = 365
     @State private var showsProfileNameInput = false
     @State private var newProfileName = ""
     @State private var profileForRename: VentProfile?
@@ -32,8 +34,7 @@ struct ContentView: View {
                         .environmentObject(daemon)
                         .frame(width: 296)
                 } else if showsSettings {
-                    ScrollView { settingsView }
-                        .frame(height: 450)
+                    settingsView
                 } else {
                     mainView
                 }
@@ -266,28 +267,127 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, minHeight: 120)
     }
 
+    private enum SettingsSection: CaseIterable, Identifiable {
+        case general, profiles, menuBar, updates
+
+        var id: Self { self }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .general: return "General"
+            case .profiles: return "Profiles"
+            case .menuBar: return "Menu bar"
+            case .updates: return "Updates"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .general: return "gearshape"
+            case .profiles: return "slider.horizontal.3"
+            case .menuBar: return "menubar.rectangle"
+            case .updates: return "arrow.down.circle"
+            }
+        }
+    }
+
     private var settingsView: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label(String(localized: "Settings"), systemImage: "gearshape")
-                    .font(.headline)
-                Spacer()
-                Text(String(localized: "Manage helper and preferences"))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
+            Text("Settings")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
 
+            GeometryReader { geometry in
+                let gap: CGFloat = 6
+                let width = (geometry.size.width - gap * 3) / 4
+                HStack(spacing: gap) {
+                    ForEach(SettingsSection.allCases) { section in
+                        Button {
+                            settingsSection = section
+                        } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: section.icon)
+                                    .font(.system(size: 15, weight: .medium))
+                                Text(section.title)
+                                    .font(.caption2.weight(.medium))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.65)
+                            }
+                            .padding(.horizontal, 3)
+                            .frame(width: width, height: 44)
+                            .settingsSelection(settingsSection == section)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(section.title))
+                        .accessibilityAddTraits(settingsSection == section ? .isSelected : [])
+                        .help(Text(section.title))
+                    }
+                }
+            }
+            .frame(height: 44)
+            .accessibilityElement(children: .contain)
+
+            ScrollView {
+                Group {
+                    switch settingsSection {
+                    case .general: generalSettings
+                    case .profiles: profileSettings
+                    case .menuBar: menuBarSettings
+                    case .updates: updatesSettingsView
+                    }
+                }
+                // The scroll view already reserves width for a legacy scrollbar.
+                .padding(.trailing, settingsNeedsScroll && NSScroller.preferredScrollerStyle == .overlay ? 12 : 0)
+                .padding(.leading, settingsLeadingInset)
+                .padding(.bottom, 4)
+                .onGeometryChange(for: CGFloat.self) { geometry in
+                    ceil(geometry.size.height)
+                } action: { height in
+                    settingsContentHeight = height
+                }
+            }
+            .id(settingsSection)
+            .scrollIndicators(settingsNeedsScroll ? .automatic : .never)
+            .frame(height: min(settingsContentHeight, 365))
+        }
+        .toggleStyle(SettingsToggleStyle())
+        .onChange(of: min(settingsContentHeight, 365)) { _ in
+            DispatchQueue.main.async { AppDelegate.requestPanelResize() }
+        }
+        .onChange(of: updateChecksAutomatically) { newValue in
+            if newValue {
+                daemon.checkForUpdates(manual: false)
+            } else {
+                daemon.updateCheckMessage = nil
+            }
+        }
+    }
+
+    private var settingsNeedsScroll: Bool { settingsContentHeight > 365 }
+
+    private var settingsLeadingInset: CGFloat {
+        guard settingsNeedsScroll else { return 0 }
+        if NSScroller.preferredScrollerStyle == .overlay { return 12 }
+        return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+    }
+
+    private var generalSettings: some View {
+        VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(String(localized: "Temperature Unit"))
                     .font(.caption)
                     .foregroundColor(.secondary)
-                Picker(String(localized: "Temperature Unit"), selection: $temperatureUnitRaw) {
+                HStack(spacing: 6) {
                     ForEach(TemperatureUnit.allCases) { unit in
-                        Text(unit.title).tag(unit.rawValue)
+                        Button {
+                            temperatureUnitRaw = unit.rawValue
+                        } label: {
+                            Text(unit.title).settingsSelection(temperatureUnit == unit)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(temperatureUnit == unit ? .isSelected : [])
                     }
                 }
-                .labelsHidden()
-                .pickerStyle(.segmented)
             }
             .settingsCard()
 
@@ -311,14 +411,10 @@ struct ContentView: View {
                         .font(.caption)
                         .foregroundColor(.red)
                 }
-            }
-            .settingsCard()
-
-            VStack(alignment: .leading, spacing: 6) {
+                Divider()
                 Toggle(String(localized: "Notify when fans are loud"), isOn: $loudFanNotificationEnabled)
                     .onChange(of: loudFanNotificationEnabled) { newValue in
                         daemon.loudFanNotificationsChanged(enabled: newValue)
-
                     }
                 Text(String(localized: "Useful for hearing impaired"))
                     .font(.caption)
@@ -331,87 +427,91 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 helperVersionView
-                Button(daemon.isInstalling ? String(localized: "Installing...") : installButtonTitle) {
+                Button {
                     daemon.installOrUpdateDaemon()
+                } label: {
+                    Text(daemon.isInstalling ? String(localized: "Installing...") : installButtonTitle)
+                        .settingsSelection(true)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.accentColor)
+                .buttonStyle(.plain)
                 .disabled(daemon.isInstalling || daemon.isUninstalling)
                 if daemon.daemonOnline, daemon.helperVersion != nil {
-                    Button(daemon.isUninstalling ? String(localized: "Removing...") : String(localized: "Uninstall Helper")) {
+                    Button {
                         daemon.confirmAndUninstallDaemon()
+                    } label: {
+                        Text(daemon.isUninstalling ? String(localized: "Removing...") : String(localized: "Uninstall Helper"))
+                            .settingsSelection(false, tint: .red)
                     }
-                    .foregroundColor(.red)
+                    .buttonStyle(.plain)
                     .disabled(daemon.isInstalling || daemon.isUninstalling)
                 }
             }
             .settingsCard()
+        }
+    }
 
-            VStack(alignment: .leading, spacing: 7) {
-                Text(String(localized: "Profiles"))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                ForEach(daemon.profiles) { profile in
-                    HStack {
-                        Button(profile.name) { daemon.applyProfile(profile) }
-                            .buttonStyle(.plain)
-                        Spacer()
-                        if daemon.selectedProfileID == profile.id {
-                            Image(systemName: "checkmark")
-                                .foregroundColor(.accentColor)
-                        }
-                        if !profile.isStockProfile {
-                            Button(String(localized: "Rename")) {
-                                profileForRename = profile
-                                renameText = profile.name
-                                showsRenameInput = true
-                            }
-                            .buttonStyle(.plain)
-                            .foregroundColor(.secondary)
-                        }
-                        Button(String(localized: "Delete")) {
-                            withAnimation { daemon.deleteProfile(profile) }
+    private var profileSettings: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(daemon.profiles) { profile in
+                HStack {
+                    Button(profile.name) { daemon.applyProfile(profile) }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(daemon.selectedProfileID == profile.id ? .isSelected : [])
+                    Spacer()
+                    if !profile.isStockProfile {
+                        Button(String(localized: "Rename")) {
+                            profileForRename = profile
+                            renameText = profile.name
+                            showsRenameInput = true
                         }
                         .buttonStyle(.plain)
-                        .foregroundColor(.red)
+                        .foregroundColor(.secondary)
                     }
-                    .padding(.vertical, 2)
-                }
-            }
-            .settingsCard()
-
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Menu bar").font(.caption).foregroundColor(.secondary)
-                ForEach(MenuBarMetric.allCases) { metric in
-                    Toggle(metric.title, isOn: Binding(
-                        get: { metric.isEnabled(in: menuBarMask) },
-                        set: { enabled in
-                            if enabled { menuBarMask |= metric.rawValue }
-                            else { menuBarMask &= ~metric.rawValue }
-                        }
-                    ))
-                }
-                if !daemon.sensorTemperatures.isEmpty {
-                    Picker("Temperature", selection: $menuBarSensor) {
-                        Text("Temperature").tag("")
-                        ForEach(daemon.sensorTemperatures, id: \.key) { sensor in
-                            Text(verbatim: sensor.key).tag(sensor.key)
-                        }
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.blue)
+                        .opacity(daemon.selectedProfileID == profile.id ? 1 : 0)
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    Button(role: .destructive) {
+                        withAnimation { daemon.deleteProfile(profile) }
+                    } label: {
+                        Image(systemName: "trash")
+                            .foregroundStyle(.red)
+                            .frame(width: 28, height: 28)
+                            .contentShape(Rectangle())
                     }
-                    .disabled(!MenuBarMetric.temperature.isEnabled(in: menuBarMask))
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Delete"))
+                    .help(Text("Delete"))
                 }
-            }
-            .settingsCard()
-
-            updatesSettingsView
-        }
-        .onChange(of: updateChecksAutomatically) { newValue in
-            if newValue {
-                daemon.checkForUpdates(manual: false)
-            } else {
-                daemon.updateCheckMessage = nil
+                .padding(.vertical, 2)
             }
         }
+        .settingsCard()
+    }
+
+    private var menuBarSettings: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(MenuBarMetric.allCases) { metric in
+                Toggle(metric.title, isOn: Binding(
+                    get: { metric.isEnabled(in: menuBarMask) },
+                    set: { enabled in
+                        if enabled { menuBarMask |= metric.rawValue }
+                        else { menuBarMask &= ~metric.rawValue }
+                    }
+                ))
+            }
+            if !daemon.sensorTemperatures.isEmpty {
+                Picker("Temperature", selection: $menuBarSensor) {
+                    Text("Temperature").tag("")
+                    ForEach(daemon.sensorTemperatures, id: \.key) { sensor in
+                        Text(verbatim: sensor.key).tag(sensor.key)
+                    }
+                }
+                .disabled(!MenuBarMetric.temperature.isEnabled(in: menuBarMask))
+            }
+        }
+        .settingsCard()
     }
 
     private var helperVersionView: some View {
@@ -429,12 +529,14 @@ struct ContentView: View {
 
     private var updatesSettingsView: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(String(localized: "Updates"))
-                .font(.caption)
-                .foregroundColor(.secondary)
-            Picker(String(localized: "Update channel"), selection: $updateChannelRaw) {
-                Text(String(localized: "Stable")).tag(UpdateChannel.stable.rawValue)
-                Text(String(localized: "Beta")).tag(UpdateChannel.beta.rawValue)
+            HStack {
+                Text("Update channel").accessibilityHidden(true)
+                Spacer()
+                Picker("Update channel", selection: $updateChannelRaw) {
+                    Text("Stable").tag(UpdateChannel.stable.rawValue)
+                    Text("Beta").tag(UpdateChannel.beta.rawValue)
+                }
+                .labelsHidden()
             }
             .disabled(daemon.isDownloadingUpdate || daemon.isInstallingUpdate)
             .onChange(of: updateChannelRaw) { _ in daemon.updateChannelChanged() }
@@ -575,11 +677,20 @@ struct AutoTempModeView: View {
 
             if let config = daemon.config {
                 let range = config.minTargetTemperature...config.maxTargetTemperature
+                let ticks = temperatureUnit.sliderTicks(in: range)
+                let labelInterval = temperatureUnit == .celsius ? 10 : 20
+                let labels = ticks.reduce(into: [Double: String]()) { labels, tick in
+                    let displayed = Int(temperatureUnit.convert(tick).rounded())
+                    if displayed.isMultiple(of: labelInterval) || tick == ticks.first || tick == ticks.last {
+                        labels[tick] = String(displayed)
+                    }
+                }
                 NativeSlider(
                     value: $targetTemperature,
                     range: range,
                     step: 1,
-                    ticks: temperatureUnit.sliderTicks(in: range)
+                    ticks: ticks,
+                    labels: labels
                 ) { editing in
                     isEditingTemperature = editing
                     if !editing {
@@ -743,11 +854,13 @@ struct FanSliderShell: View {
 
             if maxRPM > minRPM {
                 let range = Double(minRPM)...Double(maxRPM)
+                let labels = Set(SliderScale.multiples(of: 1000, in: range) + [range.lowerBound, range.upperBound])
                 NativeSlider(
                     value: $sliderValue,
                     range: range,
                     step: 50,
                     ticks: SliderScale.multiples(of: 500, in: range),
+                    labels: Dictionary(uniqueKeysWithValues: labels.map { ($0, String(Int($0))) }),
                     isEnabled: !isDisabled
                 ) { editing in
                     isEditing = editing
@@ -756,17 +869,6 @@ struct FanSliderShell: View {
                     }
                 }
 
-                HStack {
-                    Text("\(minRPM)")
-                        .contentTransition(.numericText())
-                        .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: minRPM)
-                    Spacer()
-                    Text("\(maxRPM)")
-                        .contentTransition(.numericText())
-                        .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: maxRPM)
-                }
-                .font(.caption2)
-                .foregroundColor(.secondary)
             } else {
                 Text("RPM range unavailable")
                     .font(.caption)
@@ -827,17 +929,47 @@ private extension View {
     }
 
     func settingsCard() -> some View {
-        padding(8)
+        padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background {
-                if #available(macOS 26, *) {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(.white.opacity(0.1))
-                        .glassEffect(.regular, in: .rect(cornerRadius: 12))
-                } else {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.08))
-                }
+            .background(Color.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    func settingsSelection(_ selected: Bool, tint: Color? = nil) -> some View {
+        frame(maxWidth: .infinity, minHeight: 30)
+            .foregroundStyle(tint ?? (selected ? Color.blue : Color.primary))
+            .background(
+                selected ? Color.blue.opacity(0.18) : Color.primary.opacity(0.06),
+                in: RoundedRectangle(cornerRadius: 7)
+            )
+            .contentShape(Rectangle())
+    }
+}
+
+private struct SettingsToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack(spacing: 8) {
+                configuration.label
+                Spacer(minLength: 8)
+                Capsule()
+                    .fill(configuration.isOn ? Color.blue : Color.secondary.opacity(0.35))
+                    .frame(width: 31, height: 18)
+                    .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+                        Circle()
+                            .fill(.white)
+                            .padding(2)
+                    }
+                    .accessibilityHidden(true)
             }
+            .frame(minHeight: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+        }
     }
 }

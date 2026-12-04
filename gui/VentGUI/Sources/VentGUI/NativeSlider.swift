@@ -5,6 +5,7 @@ struct NativeSlider: NSViewRepresentable {
     @Binding var value: Double
     var range: ClosedRange<Double> { scale.range }
     let scale: SliderScale
+    let labels: [Double: String]
     let isEnabled: Bool
     let onEditingChanged: ((Bool) -> Void)?
 
@@ -13,11 +14,13 @@ struct NativeSlider: NSViewRepresentable {
         range: ClosedRange<Double>,
         step: Double,
         ticks: [Double],
+        labels: [Double: String],
         isEnabled: Bool = true,
         onEditingChanged: ((Bool) -> Void)? = nil
     ) {
         self._value = value
         self.scale = SliderScale(range: range, step: step, ticks: ticks)
+        self.labels = labels
         self.isEnabled = isEnabled
         self.onEditingChanged = onEditingChanged
     }
@@ -35,6 +38,7 @@ struct NativeSlider: NSViewRepresentable {
         slider.action = #selector(Coordinator.sliderChanged(_:))
 
         slider.ticks = scale.ticks
+        slider.labels = labels
 
         return slider
     }
@@ -48,6 +52,7 @@ struct NativeSlider: NSViewRepresentable {
         }
         nsView.isEnabled = isEnabled
         nsView.ticks = scale.ticks
+        nsView.labels = labels
     }
 
     func makeCoordinator() -> Coordinator {
@@ -96,9 +101,19 @@ final class TrackingSlider: NSSlider {
         }
     }
 
+    var labels: [Double: String] = [:] {
+        didSet {
+            guard oldValue != labels else { return }
+            if oldValue.isEmpty != labels.isEmpty { invalidateIntrinsicContentSize() }
+            needsDisplay = true
+        }
+    }
+
+    private var tickOffset: CGFloat { labels.isEmpty ? 4 : 15 }
+
     override var intrinsicContentSize: NSSize {
         let size = super.intrinsicContentSize
-        return NSSize(width: size.width, height: max(28, size.height))
+        return NSSize(width: size.width, height: max(labels.isEmpty ? 28 : 48, size.height))
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -107,22 +122,47 @@ final class TrackingSlider: NSSlider {
         super.mouseDown(with: event)
     }
 
-    func tickRects() -> [NSRect] {
-        guard let cell = cell as? NSSliderCell, maxValue > minValue else { return [] }
+    private func trackX(for value: Double) -> CGFloat {
+        guard let cell = cell as? NSSliderCell, maxValue > minValue else { return bounds.midX }
         let track = cell.trackRect.insetBy(dx: cell.knobThickness / 2, dy: 0)
-        let y = isFlipped ? bounds.maxY - 4 : bounds.minY + 2
-        return ticks.map { tick in
-            let fraction = (tick - minValue) / (maxValue - minValue)
-            let x = track.minX + track.width * fraction
-            return NSRect(x: x - 0.5, y: y, width: 1, height: 2)
-        }
+        return track.minX + track.width * (value - minValue) / (maxValue - minValue)
+    }
+
+    func tickRects() -> [NSRect] {
+        guard maxValue > minValue else { return [] }
+        let y = isFlipped ? bounds.maxY - tickOffset : bounds.minY + tickOffset - 2
+        return ticks.map { NSRect(x: trackX(for: $0) - 0.5, y: y, width: 1, height: 2) }
     }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        (isEnabled ? NSColor.secondaryLabelColor : NSColor.disabledControlTextColor).setFill()
+        let color = isEnabled ? NSColor.secondaryLabelColor : NSColor.disabledControlTextColor
+        color.setFill()
         for rect in tickRects() {
             NSBezierPath(rect: rect).fill()
+        }
+
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
+            .foregroundColor: color
+        ]
+        // Give endpoints priority so the hardware range stays visible on short sliders.
+        let values = labels.keys.sorted {
+            let leftEndpoint = $0 == minValue || $0 == maxValue
+            let rightEndpoint = $1 == minValue || $1 == maxValue
+            return leftEndpoint == rightEndpoint ? $0 < $1 : leftEndpoint
+        }
+        var drawn: [NSRect] = []
+        for value in values {
+            guard let label = labels[value] else { continue }
+            let size = label.size(withAttributes: attributes)
+            guard size.width <= bounds.width else { continue }
+            let x = min(max(trackX(for: value) - size.width / 2, bounds.minX), bounds.maxX - size.width)
+            let y = isFlipped ? bounds.maxY - tickOffset + 4 : bounds.minY + tickOffset - 4 - size.height
+            let rect = NSRect(origin: NSPoint(x: x, y: y), size: size)
+            guard !drawn.contains(where: { $0.insetBy(dx: -3, dy: 0).intersects(rect) }) else { continue }
+            label.draw(at: rect.origin, withAttributes: attributes)
+            drawn.append(rect)
         }
     }
 }

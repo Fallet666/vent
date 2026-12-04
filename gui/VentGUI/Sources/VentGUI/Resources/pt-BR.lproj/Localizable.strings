@@ -106,3 +106,5 @@
 "Install Vent update?" = "Instalar atualização do Vent?";
 "Vent will close briefly and reopen after installation. macOS may ask for permission to update the helper." = "O Vent será fechado por alguns instantes e reaberto após a instalação. O macOS pode solicitar permissão para atualizar o serviço auxiliar.";
 "Continue" = "Continuar";
+
+"General" = "Geral";
