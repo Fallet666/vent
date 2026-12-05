@@ -3,6 +3,7 @@ import ServiceManagement
 
 struct ContentView: View {
     @EnvironmentObject var daemon: VentDaemonManager
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("temperatureUnit") private var temperatureUnitRaw = TemperatureUnit.celsius.rawValue
     @AppStorage(VentDaemonManager.updateChecksEnabledKey) private var updateChecksAutomatically = true
     @AppStorage(UpdateChannel.preferenceKey) private var updateChannelRaw = UpdateChannel.stable.rawValue
@@ -16,7 +17,6 @@ struct ContentView: View {
     @State private var showsSettings = false
     @State private var settingsSection = SettingsSection.general
     @State private var settingsNeedsScroll = false
-    private let settingsHeight: CGFloat = 365
     @State private var showsProfileNameInput = false
     @State private var newProfileName = ""
     @State private var profileToEdit: VentProfile?
@@ -26,36 +26,50 @@ struct ContentView: View {
     }
 
     var body: some View {
-        VStack(spacing: 7) {
-            Group {
-                if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
-                    OnboardingView()
-                        .environmentObject(daemon)
-                        .frame(width: 296)
-                } else if showsSettings {
-                    settingsView
-                } else {
-                    mainView
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        VStack(spacing: 10) {
+            if showsSettings {
+                settingsView
+            } else {
+                ScrollView {
+                    VStack(spacing: 14) {
+                        if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
+                            OnboardingView().environmentObject(daemon)
+                        } else {
+                            mainView
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
 
-            Divider()
             footerView
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
-        .padding(.bottom, 5)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.58), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7)
-        )
-        .compositingGroup()
-        .onAppear { daemon.refresh() }
-        .onChange(of: showsSettings) { _ in
-            DispatchQueue.main.async { AppDelegate.requestPanelResize() }
+        .padding(.bottom, 10)
+        .frame(maxHeight: .infinity)
+        .background {
+            let dark = colorScheme == .dark
+            shape.fill(.regularMaterial)
+                .overlay {
+                    shape.fill(LinearGradient(
+                        colors: [
+                            Color(red: 0.23, green: 0.73, blue: 0.92).opacity(dark ? 0.24 : 0.27),
+                            Color(red: 0.27, green: 0.48, blue: 0.94).opacity(dark ? 0.09 : 0.07),
+                            Color(red: 0.59, green: 0.36, blue: 0.91).opacity(dark ? 0.23 : 0.16),
+                        ],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ))
+                }
+                .overlay {
+                    shape.strokeBorder(LinearGradient(
+                        colors: [.white.opacity(dark ? 0.56 : 0.96), .white.opacity(0.08), .white.opacity(dark ? 0.25 : 0.78)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing
+                    ), lineWidth: 1)
+                }
         }
+        .onAppear { daemon.refresh() }
         .alert("Install Vent update?", isPresented: $confirmsUpdate) {
             Button("Cancel", role: .cancel) {}
             Button("Continue") { daemon.downloadAndInstallUpdate() }
@@ -98,7 +112,7 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Text(temperatureText(daemon.averageTemperature))
-                    .font(.system(size: 31, weight: .semibold, design: .rounded))
+                    .font(.system(size: 42, weight: .semibold, design: .rounded))
                     .contentTransition(.numericText())
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: daemon.averageTemperature)
             }
@@ -113,18 +127,18 @@ struct ContentView: View {
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: rpmSummaryText)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 20)
         .background {
             if #available(macOS 26, *) {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(.white.opacity(0.1))
-                    .glassEffect(.regular, in: .rect(cornerRadius: 14))
+                Color.clear
+                    .glassEffect(.regular.tint(Color.cyan.opacity(0.15)), in: .rect(cornerRadius: 17))
             } else {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(.white.opacity(0.08))
             }
         }
+        .glassRim(RoundedRectangle(cornerRadius: 17))
     }
 
     private var fansNoiseLevel: Double? {
@@ -203,16 +217,25 @@ struct ContentView: View {
     }
 
     private var modePicker: some View {
-        Picker("Mode", selection: Binding(
-            get: { daemon.controlMode },
-            set: { daemon.setControlMode($0) }
-        )) {
+        HStack(spacing: 5) {
             ForEach([VentMode.auto, .autoTemp, .manualRPM]) { mode in
-                Text(mode.title).tag(mode)
+                let selected = daemon.controlMode == mode
+                Button {
+                    if !selected { daemon.setControlMode(mode) }
+                } label: {
+                    Text(LocalizedStringKey(mode.title))
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 4)
+                        .settingsSelection(selected)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
             }
         }
-        .pickerStyle(.segmented)
-        .modeCard()
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Mode"))
     }
 
     private var activeModeView: some View {
@@ -313,29 +336,30 @@ struct ContentView: View {
             .frame(height: 44)
             .accessibilityElement(children: .contain)
 
-            ScrollView {
-                Group {
-                    switch settingsSection {
-                    case .general: generalSettings
-                    case .profiles: profileSettings
-                    case .menuBar: menuBarSettings
-                    case .updates: updatesSettingsView
+            GeometryReader { viewport in
+                ScrollView {
+                    Group {
+                        switch settingsSection {
+                        case .general: generalSettings
+                        case .profiles: profileSettings
+                        case .menuBar: menuBarSettings
+                        case .updates: updatesSettingsView
+                        }
+                    }
+                    // The scroll view already reserves width for a legacy scrollbar.
+                    .padding(.trailing, settingsNeedsScroll && NSScroller.preferredScrollerStyle == .overlay ? 12 : 0)
+                    .padding(.leading, settingsLeadingInset)
+                    .padding(.bottom, 4)
+                    .onGeometryChange(for: Bool.self) { geometry in
+                        ceil(geometry.size.height) > viewport.size.height
+                    } action: { needsScroll in
+                        settingsNeedsScroll = needsScroll
                     }
                 }
-                // The scroll view already reserves width for a legacy scrollbar.
-                .padding(.trailing, settingsNeedsScroll && NSScroller.preferredScrollerStyle == .overlay ? 12 : 0)
-                .padding(.leading, settingsLeadingInset)
-                .padding(.bottom, 4)
-                .onGeometryChange(for: Bool.self) { geometry in
-                    ceil(geometry.size.height) > settingsHeight
-                } action: { needsScroll in
-                    settingsNeedsScroll = needsScroll
-                }
+                .id(settingsSection)
+                .id(profileToEdit?.id)
+                .scrollIndicators(settingsNeedsScroll ? .automatic : .never)
             }
-            .id(settingsSection)
-            .id(profileToEdit?.id)
-            .scrollIndicators(settingsNeedsScroll ? .automatic : .never)
-            .frame(height: settingsHeight)
         }
         .toggleStyle(SettingsToggleStyle())
         .onChange(of: updateChecksAutomatically) { newValue in
@@ -588,17 +612,26 @@ struct ContentView: View {
                 showsSettings.toggle()
             } label: {
                 Image(systemName: showsSettings ? "xmark" : "gearshape")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
+                    .frame(width: 36, height: 32)
+                    .contentShape(Capsule())
+                    .glassControl()
             }
             .buttonStyle(.plain)
             .help(showsSettings ? "Close settings" : "Settings")
+            .accessibilityLabel(showsSettings ? Text("Close settings") : Text("Settings"))
             Spacer()
-            Button(String(localized: "Quit Vent")) {
+            Button {
                 daemon.quit()
+            } label: {
+                Text("Quit Vent")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .contentShape(Capsule())
+                    .glassControl()
             }
             .buttonStyle(.plain)
-            .font(.caption.weight(.semibold))
-            .foregroundColor(.red)
         }
     }
 
@@ -855,9 +888,6 @@ struct ManualRPMModeView: View {
         VStack(spacing: 7) {
             Toggle("Separate fans", isOn: $daemon.separateFans)
                 .toggleStyle(.switch)
-                .onChange(of: daemon.separateFans) { _ in
-                    AppDelegate.requestPanelResize()
-                }
 
             if daemon.separateFans {
                 if daemon.fans.count <= 2 {
@@ -1037,6 +1067,27 @@ public enum TemperatureUnit: String, CaseIterable, Identifiable {
 }
 
 private extension View {
+    func glassControl() -> some View {
+        Group {
+            if #available(macOS 26, *) {
+                glassEffect(.regular.interactive(), in: .capsule)
+            } else {
+                background(.regularMaterial, in: Capsule())
+            }
+        }
+        .glassRim(Capsule())
+    }
+
+    func glassRim(_ shape: some InsettableShape) -> some View {
+        overlay {
+            shape.strokeBorder(LinearGradient(
+                colors: [.white.opacity(0.55), .white.opacity(0.06), .white.opacity(0.22)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            ), lineWidth: 0.7)
+            .allowsHitTesting(false)
+        }
+    }
+
     func modeCard() -> some View {
         padding(.horizontal, 8)
             .padding(.vertical, 6)
@@ -1053,18 +1104,25 @@ private extension View {
     }
 
     func settingsCard() -> some View {
-        padding(10)
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
+        return padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 10))
+            .background(Color.primary.opacity(0.055), in: shape)
+            .overlay {
+                shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.6)
+                    .allowsHitTesting(false)
+            }
     }
 
     func settingsSelection(_ selected: Bool, tint: Color? = nil) -> some View {
-        frame(maxWidth: .infinity, minHeight: 30)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return frame(maxWidth: .infinity, minHeight: 30)
             .foregroundStyle(tint ?? (selected ? Color.blue : Color.primary))
-            .background(
-                selected ? Color.blue.opacity(0.18) : Color.primary.opacity(0.06),
-                in: RoundedRectangle(cornerRadius: 7)
-            )
+            .background(selected ? Color.blue.opacity(0.18) : Color.primary.opacity(0.06), in: shape)
+            .overlay {
+                shape.strokeBorder(.white.opacity(selected ? 0.35 : 0.15), lineWidth: 0.6)
+                    .allowsHitTesting(false)
+            }
             .contentShape(Rectangle())
     }
 }

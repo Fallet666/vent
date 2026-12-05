@@ -4,14 +4,13 @@ import SwiftUI
 
 @MainActor
 public final class AppDelegate: NSObject, NSApplicationDelegate {
-    private static let resizePanelNotification = Notification.Name("VentResizePanel")
     private static var sharedDelegate: AppDelegate?
 
     private var statusItem: NSStatusItem?
     private var panel: VentPanel?
     private var localEventMonitor: Any?
     private var globalEventMonitor: Any?
-    private let panelWidth: CGFloat = 320
+    static let preferredPanelSize = NSSize(width: 320, height: 480)
     private let daemon: VentDaemonManager
     private var awaitingTermination = false
     private var statusUpdates: AnyCancellable?
@@ -48,12 +47,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             button.action = #selector(togglePopover)
         }
 
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(resizePanelToFitContent),
-            name: Self.resizePanelNotification,
-            object: nil
-        )
         installOutsideClickMonitors()
         statusUpdates = daemon.objectWillChange.sink { [weak self] in
             DispatchQueue.main.async { self?.updateStatusItem() }
@@ -139,9 +132,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let panel = panel ?? makePanel()
         self.panel = panel
-        let panelSize = adaptivePanelSize(for: panel, screen: screen)
-        panel.setContentSize(panelSize)
-        panel.setFrameOrigin(panelOrigin(for: button, panelSize: panelSize, screen: screen))
+        var panelSize = Self.preferredPanelSize
+        panelSize.height = min(panelSize.height, screen.visibleFrame.height - 24)
+        panel.setFrame(NSRect(origin: panelOrigin(for: button, panelSize: panelSize, screen: screen),
+                              size: panelSize), display: false)
         panel.orderFrontRegardless()
     }
 
@@ -172,39 +166,19 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         if !panel.frame.contains(location) { closePanel() }
     }
 
-    @objc private func resizePanelToFitContent() {
-        guard let panel,
-              panel.isVisible else { return }
-        guard let button = statusItem?.button,
-              let buttonWindow = button.window,
-              let screen = buttonWindow.screen ?? NSScreen.main else { return }
-        panel.contentView?.layoutSubtreeIfNeeded()
-        let panelSize = self.adaptivePanelSize(for: panel, screen: screen)
-        var frame = panel.frame
-        frame.origin = self.panelOrigin(for: button, panelSize: panelSize, screen: screen)
-        frame.size = panelSize
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.2
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().setFrame(frame, display: true)
-        }
-    }
-
-    static func requestPanelResize() {
-        NotificationCenter.default.post(name: resizePanelNotification, object: nil)
-    }
-
     private func makePanel() -> VentPanel {
         let content = ContentView()
             .environmentObject(daemon)
             .environment(\.controlActiveState, .key)
-            .frame(width: panelWidth)
+            .frame(width: Self.preferredPanelSize.width)
         let hostingView = NSHostingView(rootView: content)
+        // The menu-bar anchor and screen set the panel size for the entire visit.
+        hostingView.sizingOptions = []
         hostingView.translatesAutoresizingMaskIntoConstraints = false
         hostingView.wantsLayer = true
         hostingView.layer?.backgroundColor = NSColor.clear.cgColor
         let panel = VentPanel(
-            contentRect: NSRect(x: 0, y: 0, width: panelWidth, height: 360),
+            contentRect: NSRect(origin: .zero, size: Self.preferredPanelSize),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -213,7 +187,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.titlebarAppearsTransparent = true
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.hasShadow = false
+        panel.hasShadow = true
         panel.standardWindowButton(.closeButton)?.isHidden = true
         panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
         panel.standardWindowButton(.zoomButton)?.isHidden = true
@@ -227,14 +201,6 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = hostingView
         return panel
-    }
-
-    private func adaptivePanelSize(for panel: NSPanel, screen: NSScreen) -> NSSize {
-        panel.contentView?.layoutSubtreeIfNeeded()
-        let fittingHeight = panel.contentView?.subviews.first?.fittingSize.height ?? panel.contentView?.fittingSize.height ?? 360
-        let maxHeight = min(screen.visibleFrame.height - 24, 520)
-        let height = min(max(fittingHeight, 250), maxHeight)
-        return NSSize(width: panelWidth, height: ceil(height))
     }
 
     private func panelOrigin(for button: NSStatusBarButton, panelSize: NSSize, screen: NSScreen) -> NSPoint {

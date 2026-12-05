@@ -14,6 +14,7 @@ struct CaptureScreenshots {
     @MainActor static func main() async throws {
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
+        let panelSize = AppDelegate.preferredPanelSize
         let output = CommandLine.arguments[1]
         defer { UserDefaults.standard.removePersistentDomain(forName: "dev.vent.documentation-capture") }
         let manager = VentDaemonManager.shared
@@ -41,13 +42,14 @@ struct CaptureScreenshots {
                 let view = ContentView().environmentObject(manager)
                     .environment(\.colorScheme, dark ? .dark : .light)
                     .environment(\.controlActiveState, .key)
-                    .frame(width: 320)
+                    .frame(width: panelSize.width)
                     .transaction { $0.animation = nil; $0.disablesAnimations = true }
                 let hosting = NSHostingView(rootView: view)
+                hosting.sizingOptions = []
                 hosting.appearance = appearance
                 // Show the sample window so the system compositor renders glass layers.
                 // A real window also supplies the correct Retina backing scale.
-                let window = CaptureWindow(contentRect: NSRect(x: 40, y: 40, width: 320, height: 400),
+                let window = CaptureWindow(contentRect: NSRect(origin: NSPoint(x: 40, y: 40), size: panelSize),
                     styleMask: .borderless, backing: .buffered, defer: false)
                 window.isReleasedWhenClosed = false
                 window.isOpaque = false
@@ -57,9 +59,6 @@ struct CaptureScreenshots {
                 window.contentView = hosting
                 window.orderFrontRegardless()
                 try await Task.sleep(for: .seconds(1))
-                let height = ceil(hosting.fittingSize.height)
-                hosting.frame = NSRect(x: 0, y: 0, width: 320, height: height)
-                window.setContentSize(NSSize(width: 320, height: height))
                 hosting.layoutSubtreeIfNeeded()
                 window.displayIfNeeded()
                 // Capture our own composited window, including glass/material layers.
@@ -73,8 +72,8 @@ struct CaptureScreenshots {
                 }
                 let filter = SCContentFilter(desktopIndependentWindow: surface)
                 let configuration = SCStreamConfiguration()
-                configuration.width = 640
-                configuration.height = Int(height * 2)
+                configuration.width = Int(panelSize.width * 2)
+                configuration.height = Int(panelSize.height * 2)
                 configuration.showsCursor = false
                 configuration.ignoreShadowsSingleWindow = true
                 configuration.captureResolution = .best
@@ -83,7 +82,7 @@ struct CaptureScreenshots {
                 let url = URL(fileURLWithPath: output).appendingPathComponent("\(scenario)-\(dark ? "dark" : "light").png")
                 try bitmap.representation(using: .png, properties: [:])!.write(to: url)
                 window.orderOut(nil)
-                print("Rendered \(url.lastPathComponent): 640 × \(Int(height * 2))")
+                print("Rendered \(url.lastPathComponent): \(configuration.width) × \(configuration.height)")
             }
         }
     }
