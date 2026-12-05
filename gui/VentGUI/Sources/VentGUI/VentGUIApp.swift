@@ -1118,6 +1118,7 @@ public struct VentProfile: Codable, Identifiable, Equatable {
     public var targetTemperature: Double
     public var separateFans: Bool
     public var fanRPMs: [Int]
+    var customized: Bool?
 
     public var isStockProfile: Bool {
         Self.stockProfileIDs.contains(id)
@@ -1192,8 +1193,11 @@ extension VentDaemonManager {
             persistProfiles()
             return
         }
-        // Update built-in definitions by ID while retaining the user's deletions.
-        profiles = loaded.map { saved in Self.stockProfiles.first { $0.id == saved.id } ?? saved }
+        // Refresh factory definitions until the user edits them.
+        profiles = loaded.map { saved in
+            if saved.customized == true { return saved }
+            return Self.stockProfiles.first { $0.id == saved.id } ?? saved
+        }
         if let savedID = UserDefaults.standard.string(forKey: Self.selectedProfileIDKey),
            let uuid = UUID(uuidString: savedID),
            profiles.contains(where: { $0.id == uuid }) {
@@ -1269,10 +1273,20 @@ extension VentDaemonManager {
         persistProfiles()
     }
 
-    func renameProfile(_ profile: VentProfile, newName: String) {
+    func updateProfile(_ profile: VentProfile) {
         guard let index = profiles.firstIndex(where: { $0.id == profile.id }) else { return }
-        profiles[index].name = newName
+        let previous = profiles[index]
+        guard profile != previous else { return }
+        var saved = profile
+        if saved.isStockProfile { saved.customized = true }
+        profiles[index] = saved
         persistProfiles()
+
+        var renamed = previous
+        renamed.name = profile.name
+        if selectedProfileID == saved.id, profile != renamed {
+            applyProfile(saved)
+        }
     }
 
     private func syncSelectedProfileWithDaemon(mode: VentMode, targetTemp: Double) {

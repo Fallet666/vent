@@ -15,12 +15,11 @@ struct ContentView: View {
     @State private var launchAtLoginError: String?
     @State private var showsSettings = false
     @State private var settingsSection = SettingsSection.general
-    @State private var settingsContentHeight: CGFloat = 365
+    @State private var settingsNeedsScroll = false
+    private let settingsHeight: CGFloat = 365
     @State private var showsProfileNameInput = false
     @State private var newProfileName = ""
-    @State private var profileForRename: VentProfile?
-    @State private var showsRenameInput = false
-    @State private var renameText = ""
+    @State private var profileToEdit: VentProfile?
 
     private var temperatureUnit: TemperatureUnit {
         TemperatureUnit(rawValue: temperatureUnitRaw) ?? .celsius
@@ -70,16 +69,6 @@ struct ContentView: View {
                 let trimmedName = newProfileName.trimmingCharacters(in: .whitespaces)
                 if !trimmedName.isEmpty {
                     daemon.saveCurrentAsProfile(name: trimmedName)
-                }
-            }
-        }
-        .alert("Rename Profile", isPresented: $showsRenameInput) {
-            TextField("Profile name", text: $renameText)
-            Button("Cancel", role: .cancel) { }
-            Button("Rename") {
-                let trimmedName = renameText.trimmingCharacters(in: .whitespaces)
-                if !trimmedName.isEmpty, let profile = profileForRename {
-                    daemon.renameProfile(profile, newName: trimmedName)
                 }
             }
         }
@@ -186,12 +175,8 @@ struct ContentView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        if !profile.isStockProfile {
-                            Button("Rename") {
-                                profileForRename = profile
-                                renameText = profile.name
-                                showsRenameInput = true
-                            }
+                        Button("Edit Profile") {
+                            editProfile(profile)
                         }
                         Button("Delete", role: .destructive) {
                             withAnimation { daemon.deleteProfile(profile) }
@@ -303,6 +288,7 @@ struct ContentView: View {
                 HStack(spacing: gap) {
                     ForEach(SettingsSection.allCases) { section in
                         Button {
+                            profileToEdit = nil
                             settingsSection = section
                         } label: {
                             VStack(spacing: 4) {
@@ -340,20 +326,18 @@ struct ContentView: View {
                 .padding(.trailing, settingsNeedsScroll && NSScroller.preferredScrollerStyle == .overlay ? 12 : 0)
                 .padding(.leading, settingsLeadingInset)
                 .padding(.bottom, 4)
-                .onGeometryChange(for: CGFloat.self) { geometry in
-                    ceil(geometry.size.height)
-                } action: { height in
-                    settingsContentHeight = height
+                .onGeometryChange(for: Bool.self) { geometry in
+                    ceil(geometry.size.height) > settingsHeight
+                } action: { needsScroll in
+                    settingsNeedsScroll = needsScroll
                 }
             }
             .id(settingsSection)
+            .id(profileToEdit?.id)
             .scrollIndicators(settingsNeedsScroll ? .automatic : .never)
-            .frame(height: min(settingsContentHeight, 365))
+            .frame(height: settingsHeight)
         }
         .toggleStyle(SettingsToggleStyle())
-        .onChange(of: min(settingsContentHeight, 365)) { _ in
-            DispatchQueue.main.async { AppDelegate.requestPanelResize() }
-        }
         .onChange(of: updateChecksAutomatically) { newValue in
             if newValue {
                 daemon.checkForUpdates(manual: false)
@@ -362,8 +346,6 @@ struct ContentView: View {
             }
         }
     }
-
-    private var settingsNeedsScroll: Bool { settingsContentHeight > 365 }
 
     private var settingsLeadingInset: CGFloat {
         guard settingsNeedsScroll else { return 0 }
@@ -450,28 +432,48 @@ struct ContentView: View {
         }
     }
 
-    private var profileSettings: some View {
+    private func editProfile(_ profile: VentProfile) {
+        profileToEdit = profile
+        settingsSection = .profiles
+        showsSettings = true
+    }
+
+    @ViewBuilder private var profileSettings: some View {
+        if let profileToEdit {
+            ProfileEditor(profile: profileToEdit, temperatureUnit: temperatureUnit) {
+                self.profileToEdit = nil
+            }
+            .id(profileToEdit.id)
+        } else {
+            profileList
+        }
+    }
+
+    private var profileList: some View {
         VStack(alignment: .leading, spacing: 7) {
             ForEach(daemon.profiles) { profile in
                 HStack {
-                    Button(profile.name) { daemon.applyProfile(profile) }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(daemon.selectedProfileID == profile.id ? .isSelected : [])
-                    Spacer()
-                    if !profile.isStockProfile {
-                        Button(String(localized: "Rename")) {
-                            profileForRename = profile
-                            renameText = profile.name
-                            showsRenameInput = true
+                    Button {
+                        editProfile(profile)
+                    } label: {
+                        HStack {
+                            Text(profile.name)
+                            Spacer(minLength: 4)
+                            if daemon.selectedProfileID == profile.id {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(.blue)
+                                    .accessibilityHidden(true)
+                            }
+                            Image(systemName: "pencil")
+                                .foregroundStyle(.secondary)
+                                .accessibilityHidden(true)
                         }
-                        .buttonStyle(.plain)
-                        .foregroundColor(.secondary)
+                        .frame(minHeight: 28)
+                        .contentShape(Rectangle())
                     }
-                    Image(systemName: "checkmark")
-                        .foregroundStyle(.blue)
-                        .opacity(daemon.selectedProfileID == profile.id ? 1 : 0)
-                        .frame(width: 20)
-                        .accessibilityHidden(true)
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(daemon.selectedProfileID == profile.id ? .isSelected : [])
+                    .help(Text("Edit Profile"))
                     Button(role: .destructive) {
                         withAnimation { daemon.deleteProfile(profile) }
                     } label: {
@@ -582,6 +584,7 @@ struct ContentView: View {
     private var footerView: some View {
         HStack(spacing: 8) {
             Button {
+                profileToEdit = nil
                 showsSettings.toggle()
             } label: {
                 Image(systemName: showsSettings ? "xmark" : "gearshape")
@@ -648,6 +651,127 @@ struct AutoModeView: View {
                 .foregroundColor(.secondary)
         }
         .modeCard()
+    }
+}
+
+private struct ProfileEditor: View {
+    @EnvironmentObject private var daemon: VentDaemonManager
+    @State private var draft: VentProfile
+    @State private var commonRPM: Int?
+    @State private var individualRPMs: [Int: Int] = [:]
+    let temperatureUnit: TemperatureUnit
+    let close: () -> Void
+
+    init(profile: VentProfile, temperatureUnit: TemperatureUnit, close: @escaping () -> Void) {
+        _draft = State(initialValue: profile)
+        _commonRPM = State(initialValue: profile.separateFans ? nil : profile.fanRPMs.first)
+        self.temperatureUnit = temperatureUnit
+        self.close = close
+    }
+
+    private var name: String { draft.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var canSetRPM: Bool {
+        draft.separateFans ? !daemon.fans.isEmpty && daemon.fans.allSatisfy(\.hasValidRange) : daemon.hasValidCommonRange
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Edit Profile").font(.headline)
+            TextField("Profile name", text: $draft.name)
+            Picker("Mode", selection: $draft.mode) {
+                ForEach([VentMode.auto, .autoTemp, .manualRPM]) { mode in
+                    Text(LocalizedStringKey(mode.title)).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            switch draft.mode {
+            case .auto: EmptyView()
+            case .autoTemp: temperatureControl
+            case .manualRPM: rpmControls
+            }
+            HStack {
+                Button("Cancel", role: .cancel, action: close)
+                Spacer()
+                Button("Save", action: save)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(name.isEmpty || (draft.mode == .manualRPM && !canSetRPM))
+            }
+        }
+        .settingsCard()
+    }
+
+    @ViewBuilder private var temperatureControl: some View {
+        if let config = daemon.config, config.maxTargetTemperature > config.minTargetTemperature {
+            let range = config.minTargetTemperature...config.maxTargetTemperature
+            let temperature = Binding(
+                get: { min(max(draft.targetTemperature, range.lowerBound), range.upperBound) },
+                set: { draft.targetTemperature = $0 }
+            )
+            HStack {
+                Text("Target temperature")
+                Spacer()
+                Text("\(Int(temperatureUnit.convert(temperature.wrappedValue).rounded())) \(temperatureUnit.symbol)")
+                    .monospacedDigit()
+            }
+            Slider(value: temperature, in: range, step: 1) { Text("Target temperature") }
+                .labelsHidden()
+        } else {
+            Text("Waiting for helper config...").foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var rpmControls: some View {
+        Toggle("Separate fans", isOn: $draft.separateFans)
+        if canSetRPM {
+            if draft.separateFans {
+                ForEach(daemon.fans) { fan in
+                    rpmSlider("Fan #\(fan.index)", range: fan.minRPM...fan.maxRPM,
+                        get: { rpm(for: fan) }, set: { individualRPMs[fan.index] = $0 })
+                }
+            } else {
+                rpmSlider("All fans", range: daemon.commonMinRPM...daemon.commonMaxRPM,
+                    get: { allFansRPM }, set: { commonRPM = $0 })
+            }
+        } else {
+            Text("RPM range unavailable").foregroundStyle(.secondary)
+        }
+    }
+
+    private func rpmSlider(_ title: LocalizedStringKey, range: ClosedRange<Int>,
+                           get: @escaping () -> Int, set: @escaping (Int) -> Void) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(get()) RPM").monospacedDigit()
+            }
+            Slider(value: Binding(get: { Double(get()) }, set: { set(Int($0)) }),
+                   in: Double(range.lowerBound)...Double(range.upperBound), step: 50) { Text(title) }
+                .labelsHidden()
+        }
+    }
+
+    private var allFansRPM: Int {
+        min(max(commonRPM ?? daemon.commonRPM, daemon.commonMinRPM), daemon.commonMaxRPM)
+    }
+
+    private func rpm(for fan: FanState) -> Int {
+        let saved = draft.fanRPMs.indices.contains(fan.index) ? draft.fanRPMs[fan.index] : fan.rpm
+        return min(max(individualRPMs[fan.index] ?? saved, fan.minRPM), fan.maxRPM)
+    }
+
+    private func save() {
+        var updated = draft
+        updated.name = name
+        if updated.mode == .autoTemp, let config = daemon.config {
+            updated.targetTemperature = min(max(draft.targetTemperature, config.minTargetTemperature), config.maxTargetTemperature)
+        } else if updated.mode == .manualRPM {
+            guard canSetRPM else { return }
+            updated.fanRPMs = updated.separateFans ? daemon.fans.map(rpm(for:)) : [allFansRPM]
+        }
+        daemon.updateProfile(updated)
+        close()
     }
 }
 

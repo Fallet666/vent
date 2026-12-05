@@ -134,6 +134,25 @@ struct LifecycleIntegration {
             }
             let combined = MenuBarMetric.rpm.rawValue | MenuBarMetric.targetTemperature.rawValue | MenuBarMetric.profile.rawValue
             check(manager.menuBarSummary(mask: combined).contains("Quiet"), "combined menu display includes profile")
+            var editedLap = lap
+            editedLap.name = "My Lap"
+            editedLap.targetTemperature = 34
+            manager.updateProfile(editedLap)
+            check(manager.selectedProfileID == quiet.id, "editing an inactive profile keeps the active profile")
+            check(VentDaemonClient.shared.modeStatus()?.targetTemperature == 70, "editing an inactive profile leaves the helper untouched")
+            var editedQuiet = quiet
+            editedQuiet.targetTemperature = 65
+            manager.updateProfile(editedQuiet)
+            await waitUntil("editing the active profile applies its new target") {
+                VentDaemonClient.shared.modeStatus()?.targetTemperature == 65
+            }
+            manager.loadProfiles()
+            check(manager.profiles.first(where: { $0.id == lap.id })?.name == "My Lap", "built-in profile rename survives reload")
+            check(manager.profiles.first(where: { $0.id == lap.id })?.targetTemperature == 34, "built-in profile target survives reload")
+            manager.applyProfile(manager.profiles.first { $0.id == lap.id }!)
+            await waitUntil("edited profile applies its saved target") {
+                VentDaemonClient.shared.modeStatus()?.targetTemperature == 34
+            }
             for profile in manager.profiles { manager.deleteProfile(profile) }
             manager.loadProfiles()
             check(manager.profiles.isEmpty && manager.selectedProfileID == nil, "deleted built-in profiles stay deleted")
