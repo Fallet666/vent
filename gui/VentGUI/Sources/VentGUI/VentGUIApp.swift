@@ -10,7 +10,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panel: VentPanel?
     private var localEventMonitor: Any?
     private var globalEventMonitor: Any?
-    static let preferredPanelSize = NSSize(width: 320, height: 480)
+    static let preferredPanelSize = NSSize(width: 320, height: 300)
     private let daemon: VentDaemonManager
     private var awaitingTermination = false
     private var statusUpdates: AnyCancellable?
@@ -133,6 +133,11 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let panel = panel ?? makePanel()
         self.panel = panel
         var panelSize = Self.preferredPanelSize
+        if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
+            panelSize.height = 360
+        } else if daemon.controlMode == .auto {
+            panelSize.height = 250
+        }
         panelSize.height = min(panelSize.height, screen.visibleFrame.height - 24)
         panel.setFrame(NSRect(origin: panelOrigin(for: button, panelSize: panelSize, screen: screen),
                               size: panelSize), display: false)

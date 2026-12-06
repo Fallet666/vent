@@ -3,7 +3,6 @@ import ServiceManagement
 
 struct ContentView: View {
     @EnvironmentObject var daemon: VentDaemonManager
-    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("temperatureUnit") private var temperatureUnitRaw = TemperatureUnit.celsius.rawValue
     @AppStorage(VentDaemonManager.updateChecksEnabledKey) private var updateChecksAutomatically = true
     @AppStorage(UpdateChannel.preferenceKey) private var updateChannelRaw = UpdateChannel.stable.rawValue
@@ -26,15 +25,15 @@ struct ContentView: View {
     }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        VStack(spacing: 10) {
-            if showsSettings {
+        VStack(spacing: 7) {
+            if showsSettings && (daemon.hasCompletedOnboarding || daemon.daemonOnline) {
                 settingsView
             } else {
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 7) {
                         if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
-                            OnboardingView().environmentObject(daemon)
+                            OnboardingView()
+                                .environmentObject(daemon)
                         } else {
                             mainView
                         }
@@ -43,32 +42,19 @@ struct ContentView: View {
                 }
             }
 
+            Divider()
             footerView
         }
         .padding(.horizontal, 12)
         .padding(.top, 12)
-        .padding(.bottom, 10)
-        .frame(maxHeight: .infinity)
-        .background {
-            let dark = colorScheme == .dark
-            shape.fill(.regularMaterial)
-                .overlay {
-                    shape.fill(LinearGradient(
-                        colors: [
-                            Color(red: 0.23, green: 0.73, blue: 0.92).opacity(dark ? 0.24 : 0.27),
-                            Color(red: 0.27, green: 0.48, blue: 0.94).opacity(dark ? 0.09 : 0.07),
-                            Color(red: 0.59, green: 0.36, blue: 0.91).opacity(dark ? 0.23 : 0.16),
-                        ],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ))
-                }
-                .overlay {
-                    shape.strokeBorder(LinearGradient(
-                        colors: [.white.opacity(dark ? 0.56 : 0.96), .white.opacity(0.08), .white.opacity(dark ? 0.25 : 0.78)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    ), lineWidth: 1)
-                }
-        }
+        .padding(.bottom, 5)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(Color(nsColor: .windowBackgroundColor).opacity(0.58), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7)
+        )
+        .compositingGroup()
         .onAppear { daemon.refresh() }
         .alert("Install Vent update?", isPresented: $confirmsUpdate) {
             Button("Cancel", role: .cancel) {}
@@ -112,7 +98,7 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Text(temperatureText(daemon.averageTemperature))
-                    .font(.system(size: 42, weight: .semibold, design: .rounded))
+                    .font(.system(size: 31, weight: .semibold, design: .rounded))
                     .contentTransition(.numericText())
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: daemon.averageTemperature)
             }
@@ -127,18 +113,18 @@ struct ContentView: View {
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: rpmSummaryText)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 20)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 7)
         .background {
             if #available(macOS 26, *) {
-                Color.clear
-                    .glassEffect(.regular.tint(Color.cyan.opacity(0.15)), in: .rect(cornerRadius: 17))
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(.white.opacity(0.1))
+                    .glassEffect(.regular, in: .rect(cornerRadius: 14))
             } else {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(.white.opacity(0.08))
             }
         }
-        .glassRim(RoundedRectangle(cornerRadius: 17))
     }
 
     private var fansNoiseLevel: Double? {
@@ -166,76 +152,70 @@ struct ContentView: View {
     }
 
     private var profilePickerView: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(daemon.profiles) { profile in
-                    let isSelected = daemon.selectedProfileID == profile.id
-                    Button {
-                        daemon.applyProfile(profile)
-                    } label: {
-                        Text(profile.name)
-                            .font(.caption)
-                            .fontWeight(isSelected ? .semibold : .regular)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .contextMenu {
-                        Button("Edit Profile") {
-                            editProfile(profile)
+        HStack(spacing: 6) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(daemon.profiles) { profile in
+                        let isSelected = daemon.selectedProfileID == profile.id
+                        Button {
+                            daemon.applyProfile(profile)
+                        } label: {
+                            Text(profile.name)
+                                .font(.caption)
+                                .fontWeight(isSelected ? .semibold : .regular)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
+                                )
                         }
-                        Button("Delete", role: .destructive) {
-                            withAnimation { daemon.deleteProfile(profile) }
+                        .buttonStyle(.plain)
+                        .contextMenu {
+                            Button("Edit Profile") {
+                                editProfile(profile)
+                            }
+                            Button("Delete", role: .destructive) {
+                                withAnimation { daemon.deleteProfile(profile) }
+                            }
                         }
                     }
                 }
-                Button {
-                    newProfileName = ""
-                    showsProfileNameInput = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.caption)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(Color.primary.opacity(0.12), lineWidth: 0.7)
-                        )
-                }
-                .buttonStyle(.plain)
-                .disabled(!daemon.daemonOnline)
             }
+            Button {
+                newProfileName = ""
+                showsProfileNameInput = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.caption)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(Color.primary.opacity(0.12), lineWidth: 0.7)
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(!daemon.daemonOnline)
+            .accessibilityLabel(Text("Save Profile"))
         }
     }
 
     private var modePicker: some View {
-        HStack(spacing: 5) {
+        Picker("Mode", selection: Binding(
+            get: { daemon.controlMode },
+            set: { daemon.setControlMode($0) }
+        )) {
             ForEach([VentMode.auto, .autoTemp, .manualRPM]) { mode in
-                let selected = daemon.controlMode == mode
-                Button {
-                    if !selected { daemon.setControlMode(mode) }
-                } label: {
-                    Text(LocalizedStringKey(mode.title))
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                        .padding(.horizontal, 4)
-                        .settingsSelection(selected)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(selected ? .isSelected : [])
+                Text(mode.title).tag(mode)
             }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Mode"))
+        .pickerStyle(.segmented)
+        .modeCard()
     }
 
     private var activeModeView: some View {
@@ -612,26 +592,20 @@ struct ContentView: View {
                 showsSettings.toggle()
             } label: {
                 Image(systemName: showsSettings ? "xmark" : "gearshape")
-                    .font(.system(size: 14, weight: .semibold))
-                    .frame(width: 36, height: 32)
-                    .contentShape(Capsule())
-                    .glassControl()
+                    .font(.system(size: 12, weight: .semibold))
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(showsSettings ? "Close settings" : "Settings")
             .accessibilityLabel(showsSettings ? Text("Close settings") : Text("Settings"))
             Spacer()
-            Button {
+            Button(String(localized: "Quit Vent")) {
                 daemon.quit()
-            } label: {
-                Text("Quit Vent")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .contentShape(Capsule())
-                    .glassControl()
             }
             .buttonStyle(.plain)
+            .font(.caption.weight(.semibold))
+            .foregroundColor(.red)
         }
     }
 
@@ -1067,27 +1041,6 @@ public enum TemperatureUnit: String, CaseIterable, Identifiable {
 }
 
 private extension View {
-    func glassControl() -> some View {
-        Group {
-            if #available(macOS 26, *) {
-                glassEffect(.regular.interactive(), in: .capsule)
-            } else {
-                background(.regularMaterial, in: Capsule())
-            }
-        }
-        .glassRim(Capsule())
-    }
-
-    func glassRim(_ shape: some InsettableShape) -> some View {
-        overlay {
-            shape.strokeBorder(LinearGradient(
-                colors: [.white.opacity(0.55), .white.opacity(0.06), .white.opacity(0.22)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            ), lineWidth: 0.7)
-            .allowsHitTesting(false)
-        }
-    }
-
     func modeCard() -> some View {
         padding(.horizontal, 8)
             .padding(.vertical, 6)
@@ -1104,25 +1057,18 @@ private extension View {
     }
 
     func settingsCard() -> some View {
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        return padding(11)
+        padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.055), in: shape)
-            .overlay {
-                shape.strokeBorder(.white.opacity(0.2), lineWidth: 0.6)
-                    .allowsHitTesting(false)
-            }
+            .background(Color.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 10))
     }
 
     func settingsSelection(_ selected: Bool, tint: Color? = nil) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-        return frame(maxWidth: .infinity, minHeight: 30)
+        frame(maxWidth: .infinity, minHeight: 30)
             .foregroundStyle(tint ?? (selected ? Color.blue : Color.primary))
-            .background(selected ? Color.blue.opacity(0.18) : Color.primary.opacity(0.06), in: shape)
-            .overlay {
-                shape.strokeBorder(.white.opacity(selected ? 0.35 : 0.15), lineWidth: 0.6)
-                    .allowsHitTesting(false)
-            }
+            .background(
+                selected ? Color.blue.opacity(0.18) : Color.primary.opacity(0.06),
+                in: RoundedRectangle(cornerRadius: 7)
+            )
             .contentShape(Rectangle())
     }
 }
