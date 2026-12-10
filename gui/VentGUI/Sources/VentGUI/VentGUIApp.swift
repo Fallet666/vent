@@ -8,6 +8,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var statusItem: NSStatusItem?
     private var panel: VentPanel?
+    private var measuredPanelHeight: CGFloat?
     private var localEventMonitor: Any?
     private var globalEventMonitor: Any?
     static let preferredPanelSize = NSSize(width: 320, height: 300)
@@ -133,7 +134,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         let panel = panel ?? makePanel()
         self.panel = panel
         var panelSize = Self.preferredPanelSize
-        if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
+        if let measuredPanelHeight {
+            panelSize.height = measuredPanelHeight
+        } else if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
             panelSize.height = 360
         } else if daemon.controlMode == .auto {
             panelSize.height = 250
@@ -172,12 +175,14 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makePanel() -> VentPanel {
-        let content = ContentView()
+        let content = ContentView(onPanelHeightChange: { [weak self] height in
+            self?.fitPanel(to: height)
+        })
             .environmentObject(daemon)
             .environment(\.controlActiveState, .key)
             .frame(width: Self.preferredPanelSize.width)
         let hostingView = NSHostingView(rootView: content)
-        // The menu-bar anchor and screen set the panel size for the entire visit.
+        // Keep AppKit sizing separate from the SwiftUI content measurement.
         hostingView.sizingOptions = []
         hostingView.translatesAutoresizingMaskIntoConstraints = false
         hostingView.wantsLayer = true
@@ -206,6 +211,20 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.contentView = hostingView
         return panel
+    }
+
+    private func fitPanel(to height: CGFloat) {
+        let preferredHeight = max(height, 250)
+        measuredPanelHeight = preferredHeight
+        guard let panel, panel.isVisible, let screen = panel.screen else { return }
+
+        var frame = panel.frame
+        let availableHeight = frame.maxY - screen.visibleFrame.minY - 8
+        let fittedHeight = min(preferredHeight, availableHeight)
+        guard fittedHeight > 0, fittedHeight != frame.height else { return }
+        frame.origin.y = frame.maxY - fittedHeight
+        frame.size.height = fittedHeight
+        panel.setFrame(frame, display: true)
     }
 
     private func panelOrigin(for button: NSStatusBarButton, panelSize: NSSize, screen: NSScreen) -> NSPoint {

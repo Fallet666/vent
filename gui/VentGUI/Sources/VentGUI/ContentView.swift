@@ -3,6 +3,7 @@ import ServiceManagement
 
 struct ContentView: View {
     @EnvironmentObject var daemon: VentDaemonManager
+    var onPanelHeightChange: ((CGFloat) -> Void)?
     @AppStorage("temperatureUnit") private var temperatureUnitRaw = TemperatureUnit.celsius.rawValue
     @AppStorage(VentDaemonManager.updateChecksEnabledKey) private var updateChecksAutomatically = true
     @AppStorage(UpdateChannel.preferenceKey) private var updateChannelRaw = UpdateChannel.stable.rawValue
@@ -15,7 +16,6 @@ struct ContentView: View {
     @State private var launchAtLoginError: String?
     @State private var showsSettings = false
     @State private var settingsSection = SettingsSection.general
-    @State private var settingsNeedsScroll = false
     @State private var showsProfileNameInput = false
     @State private var newProfileName = ""
     @State private var profileToEdit: VentProfile?
@@ -25,22 +25,15 @@ struct ContentView: View {
     }
 
     var body: some View {
+        GeometryReader { panel in
+            panelContent(height: panel.size.height)
+        }
+    }
+
+    private func panelContent(height: CGFloat) -> some View {
         VStack(spacing: 7) {
-            if showsSettings && (daemon.hasCompletedOnboarding || daemon.daemonOnline) {
-                settingsView
-            } else {
-                ScrollView {
-                    VStack(spacing: 7) {
-                        if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
-                            OnboardingView()
-                                .environmentObject(daemon)
-                        } else {
-                            mainView
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            }
+            panelHeader
+            fittedScrollView(panelHeight: height)
 
             Divider()
             footerView
@@ -71,6 +64,36 @@ struct ContentView: View {
                     daemon.saveCurrentAsProfile(name: trimmedName)
                 }
             }
+        }
+    }
+
+    private var settingsVisible: Bool {
+        showsSettings && (daemon.hasCompletedOnboarding || daemon.daemonOnline)
+    }
+
+    private func fittedScrollView(panelHeight: CGFloat) -> some View {
+        GeometryReader { viewport in
+            let chromeHeight = panelHeight - viewport.size.height
+            ScrollView {
+                VStack(spacing: 7) {
+                    if settingsVisible {
+                        settingsView
+                    } else if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
+                        OnboardingView()
+                    } else {
+                        mainView
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .onGeometryChange(for: CGFloat.self) { content in
+                    ceil(content.size.height + chromeHeight)
+                } action: { height in
+                    // Finish the SwiftUI layout before changing the hosting window.
+                    DispatchQueue.main.async { onPanelHeightChange?(height) }
+                }
+            }
+            .id(settingsVisible ? settingsSection : nil)
+            .id(profileToEdit?.id)
         }
     }
 
@@ -152,37 +175,35 @@ struct ContentView: View {
     }
 
     private var profilePickerView: some View {
-        HStack(spacing: 6) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(daemon.profiles) { profile in
-                        let isSelected = daemon.selectedProfileID == profile.id
-                        Button {
-                            daemon.applyProfile(profile)
-                        } label: {
-                            Text(profile.name)
-                                .font(.caption)
-                                .fontWeight(isSelected ? .semibold : .regular)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 5)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
-                                )
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button("Edit Profile") {
-                                editProfile(profile)
-                            }
-                            Button("Delete", role: .destructive) {
-                                withAnimation { daemon.deleteProfile(profile) }
-                            }
-                        }
+        ProfileRows(spacing: 6) {
+            ForEach(daemon.profiles) { profile in
+                let isSelected = daemon.selectedProfileID == profile.id
+                Button {
+                    daemon.applyProfile(profile)
+                } label: {
+                    Text(profile.name)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 5)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
+                        )
+                }
+                .buttonStyle(.plain)
+                .help(profile.name)
+                .contextMenu {
+                    Button("Edit Profile") {
+                        editProfile(profile)
+                    }
+                    Button("Delete", role: .destructive) {
+                        withAnimation { daemon.deleteProfile(profile) }
                     }
                 }
             }
@@ -281,10 +302,6 @@ struct ContentView: View {
 
     private var settingsView: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Settings")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-
             GeometryReader { geometry in
                 let gap: CGFloat = 6
                 let width = (geometry.size.width - gap * 3) / 4
@@ -316,29 +333,11 @@ struct ContentView: View {
             .frame(height: 44)
             .accessibilityElement(children: .contain)
 
-            GeometryReader { viewport in
-                ScrollView {
-                    Group {
-                        switch settingsSection {
-                        case .general: generalSettings
-                        case .profiles: profileSettings
-                        case .menuBar: menuBarSettings
-                        case .updates: updatesSettingsView
-                        }
-                    }
-                    // The scroll view already reserves width for a legacy scrollbar.
-                    .padding(.trailing, settingsNeedsScroll && NSScroller.preferredScrollerStyle == .overlay ? 12 : 0)
-                    .padding(.leading, settingsLeadingInset)
-                    .padding(.bottom, 4)
-                    .onGeometryChange(for: Bool.self) { geometry in
-                        ceil(geometry.size.height) > viewport.size.height
-                    } action: { needsScroll in
-                        settingsNeedsScroll = needsScroll
-                    }
-                }
-                .id(settingsSection)
-                .id(profileToEdit?.id)
-                .scrollIndicators(settingsNeedsScroll ? .automatic : .never)
+            switch settingsSection {
+            case .general: generalSettings
+            case .profiles: profileSettings
+            case .menuBar: menuBarSettings
+            case .updates: updatesSettingsView
             }
         }
         .toggleStyle(SettingsToggleStyle())
@@ -349,12 +348,6 @@ struct ContentView: View {
                 daemon.updateCheckMessage = nil
             }
         }
-    }
-
-    private var settingsLeadingInset: CGFloat {
-        guard settingsNeedsScroll else { return 0 }
-        if NSScroller.preferredScrollerStyle == .overlay { return 12 }
-        return NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
     }
 
     private var generalSettings: some View {
@@ -585,20 +578,29 @@ struct ContentView: View {
         .settingsCard()
     }
 
-    private var footerView: some View {
-        HStack(spacing: 8) {
+    private var panelHeader: some View {
+        ZStack(alignment: .trailing) {
+            (settingsVisible ? Text("Settings") : Text(verbatim: "Vent"))
+                .font(.headline)
+                .frame(maxWidth: .infinity)
             Button {
                 profileToEdit = nil
                 showsSettings.toggle()
             } label: {
-                Image(systemName: showsSettings ? "xmark" : "gearshape")
+                Image(systemName: settingsVisible ? "xmark" : "gearshape")
                     .font(.system(size: 12, weight: .semibold))
                     .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(showsSettings ? "Close settings" : "Settings")
-            .accessibilityLabel(showsSettings ? Text("Close settings") : Text("Settings"))
+            .help(settingsVisible ? "Close settings" : "Settings")
+            .accessibilityLabel(settingsVisible ? Text("Close settings") : Text("Settings"))
+        }
+        .frame(height: 24)
+    }
+
+    private var footerView: some View {
+        HStack {
             Spacer()
             Button(String(localized: "Quit Vent")) {
                 daemon.quit()
@@ -643,6 +645,44 @@ struct ContentView: View {
     private func temperatureText(_ celsius: Double?) -> String {
         guard let celsius else { return "… \(temperatureUnit.symbol)" }
         return "\(Int(temperatureUnit.convert(celsius).rounded())) \(temperatureUnit.symbol)"
+    }
+}
+
+private struct ProfileRows: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        rows(width: proposal.width ?? .infinity, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let layout = rows(width: bounds.width, subviews: subviews)
+        for (subview, frame) in zip(subviews, layout.frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                          anchor: .topLeading, proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func rows(width: CGFloat, subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        var cursor = CGPoint.zero
+        var rowHeight: CGFloat = 0
+        var usedWidth: CGFloat = 0
+        var frames: [CGRect] = []
+        for subview in subviews {
+            let ideal = subview.sizeThatFits(.unspecified)
+            let size = CGSize(width: min(ideal.width, width), height: ideal.height)
+            if cursor.x > 0 && cursor.x + size.width > width {
+                cursor.x = 0
+                cursor.y += rowHeight + spacing
+                rowHeight = 0
+            }
+            let frame = CGRect(origin: cursor, size: size)
+            frames.append(frame)
+            usedWidth = max(usedWidth, frame.maxX)
+            rowHeight = max(rowHeight, size.height)
+            cursor.x += size.width + spacing
+        }
+        return (CGSize(width: usedWidth, height: cursor.y + rowHeight), frames)
     }
 }
 
@@ -864,18 +904,7 @@ struct ManualRPMModeView: View {
                 .toggleStyle(.switch)
 
             if daemon.separateFans {
-                if daemon.fans.count <= 2 {
-                    VStack(spacing: 7) {
-                        separateFanSliders
-                    }
-                } else {
-                    ScrollView {
-                        VStack(spacing: 7) {
-                            separateFanSliders
-                        }
-                    }
-                    .frame(maxHeight: 260)
-                }
+                separateFanSliders
             } else {
                 CommonFanSliderView()
                     .environmentObject(daemon)

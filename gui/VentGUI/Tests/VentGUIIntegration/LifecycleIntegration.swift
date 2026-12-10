@@ -112,16 +112,31 @@ struct LifecycleIntegration {
             delegate.perform(NSSelectorFromString("togglePopover"))
             try? await Task.sleep(nanoseconds: 250_000_000)
             check(panel?.isVisible == true && NSApp.isActive == wasActive, "rapid reopen keeps panel visible and activation unchanged")
-            delegate.perform(NSSelectorFromString("togglePopover"))
             let lap = manager.profiles.first { $0.name == "Lap" }!
             let quiet = manager.profiles.first { $0.name == "Quiet" }!
-            manager.isPanelVisible = true
+            manager.setControlMode(.auto)
+            await waitUntil("Auto reached helper before reopening panel") {
+                VentDaemonClient.shared.modeStatus()?.mode == .auto
+            }
+            delegate.perform(NSSelectorFromString("togglePopover"))
+            delegate.perform(NSSelectorFromString("togglePopover"))
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            let autoFrame = panel!.frame
+
             manager.applyProfile(lap)
             await waitUntil("Lap sent to helper") {
                 VentDaemonClient.shared.modeStatus()?.targetTemperature == 30
             }
+            await waitUntil("applying Auto Temp grows the panel without reopening it") {
+                panel!.frame.height > autoFrame.height
+            }
+            check(panel!.frame.minX == autoFrame.minX && panel!.frame.maxY == autoFrame.maxY,
+                  "the taller panel stays anchored under the menu bar")
             manager.setControlMode(.auto)
             await waitUntil("Auto reached helper") { VentDaemonClient.shared.modeStatus()?.mode == .auto }
+            await waitUntil("returning to Auto restores the compact frame") {
+                panel!.frame == autoFrame
+            }
             check(manager.actualRPM == 0 && manager.targetRPM == nil, "Auto preserves stopped fan reading")
             check(manager.menuBarSummary(mask: MenuBarMetric.rpm.rawValue) == "0 RPM", "RPM-only status includes zero")
             manager.setControlMode(.autoTemp)
