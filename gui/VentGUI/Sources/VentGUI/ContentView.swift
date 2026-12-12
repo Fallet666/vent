@@ -181,10 +181,15 @@ struct ContentView: View {
                 Button {
                     daemon.applyProfile(profile)
                 } label: {
+                    // Reserve the bold width so selecting a profile never wraps the next button.
                     Text(profile.name)
+                        .fontWeight(.semibold)
+                        .hidden()
+                        .overlay {
+                            Text(profile.name).fontWeight(isSelected ? .semibold : .regular)
+                        }
                         .font(.caption)
                         .lineLimit(1)
-                        .fontWeight(isSelected ? .semibold : .regular)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 5)
                         .background(
@@ -197,6 +202,8 @@ struct ContentView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(Text(profile.name))
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
                 .help(profile.name)
                 .contextMenu {
                     Button("Edit Profile") {
@@ -761,8 +768,7 @@ private struct ProfileEditor: View {
                 Text("\(Int(temperatureUnit.convert(temperature.wrappedValue).rounded())) \(temperatureUnit.symbol)")
                     .monospacedDigit()
             }
-            Slider(value: temperature, in: range, step: 1) { Text("Target temperature") }
-                .labelsHidden()
+            NativeSlider.temperature(temperature, range: range, unit: temperatureUnit)
         } else {
             Text("Waiting for helper config...").foregroundStyle(.secondary)
         }
@@ -793,9 +799,8 @@ private struct ProfileEditor: View {
                 Spacer()
                 Text("\(get()) RPM").monospacedDigit()
             }
-            Slider(value: Binding(get: { Double(get()) }, set: { set(Int($0)) }),
-                   in: Double(range.lowerBound)...Double(range.upperBound), step: 50) { Text(title) }
-                .labelsHidden()
+            NativeSlider.rpm(Binding(get: { Double(get()) }, set: { set(Int($0)) }),
+                             range: range, title: Text(title))
         }
     }
 
@@ -848,21 +853,7 @@ struct AutoTempModeView: View {
 
             if let config = daemon.config {
                 let range = config.minTargetTemperature...config.maxTargetTemperature
-                let ticks = temperatureUnit.sliderTicks(in: range)
-                let labelInterval = temperatureUnit == .celsius ? 10 : 20
-                let labels = ticks.reduce(into: [Double: String]()) { labels, tick in
-                    let displayed = Int(temperatureUnit.convert(tick).rounded())
-                    if displayed.isMultiple(of: labelInterval) || tick == ticks.first || tick == ticks.last {
-                        labels[tick] = String(displayed)
-                    }
-                }
-                NativeSlider(
-                    value: $targetTemperature,
-                    range: range,
-                    step: 1,
-                    ticks: ticks,
-                    labels: labels
-                ) { editing in
+                NativeSlider.temperature($targetTemperature, range: range, unit: temperatureUnit) { editing in
                     isEditingTemperature = editing
                     if !editing {
                         daemon.setTargetTemperature(targetTemperature)
@@ -1010,16 +1001,8 @@ struct FanSliderShell: View {
             }
 
             if maxRPM > minRPM {
-                let range = Double(minRPM)...Double(maxRPM)
-                let labels = Set(SliderScale.multiples(of: 1000, in: range) + [range.lowerBound, range.upperBound])
-                NativeSlider(
-                    value: $sliderValue,
-                    range: range,
-                    step: 50,
-                    ticks: SliderScale.multiples(of: 500, in: range),
-                    labels: Dictionary(uniqueKeysWithValues: labels.map { ($0, String(Int($0))) }),
-                    isEnabled: !isDisabled
-                ) { editing in
+                NativeSlider.rpm($sliderValue, range: minRPM...maxRPM, title: Text(title),
+                                 isEnabled: !isDisabled) { editing in
                     isEditing = editing
                     if !editing {
                         onRpmChange(Int(sliderValue))

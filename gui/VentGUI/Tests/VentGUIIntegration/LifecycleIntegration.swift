@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 
 @main
 struct LifecycleIntegration {
@@ -48,6 +49,32 @@ struct LifecycleIntegration {
         slider.minValue = range.lowerBound
         slider.maxValue = range.upperBound
         slider.ticks = ticks
+        slider.step = rpm.step
+        var selected = 2000.0
+        var committed: [Double] = []
+        let control = NativeSlider(value: Binding(get: { selected }, set: { selected = $0 }),
+                                   range: range, step: rpm.step, ticks: ticks, labels: [:]) { editing in
+            if !editing { committed.append(selected) }
+        }
+        let coordinator = control.makeCoordinator()
+        slider.target = coordinator
+        slider.action = #selector(NativeSlider.Coordinator.sliderChanged(_:))
+        slider.doubleValue = range.upperBound
+        let left = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+                                    timestamp: 0, windowNumber: 0, context: nil, characters: "\u{F702}",
+                                    charactersIgnoringModifiers: "\u{F702}", isARepeat: false, keyCode: 123)!
+        slider.keyDown(with: left)
+        check(slider.doubleValue == 3250, "left arrow leaves an off-grid maximum")
+        slider.doubleValue = 2000
+        slider.keyDown(with: left)
+        check(slider.doubleValue == 1950, "left arrow escapes the magnet")
+        _ = slider.accessibilityPerformIncrement()
+        check(slider.doubleValue == 2000, "accessibility uses the same RPM grid")
+        check(committed == [3250, 1950, 2000], "adjustments commit before another profile can be selected")
+        slider.isEnabled = false
+        _ = slider.accessibilityPerformDecrement()
+        check(slider.doubleValue == 2000, "disabled slider ignores adjustments")
+        slider.isEnabled = true
         let cell = slider.cell as! NSSliderCell
         guard let bitmap = slider.bitmapImageRepForCachingDisplay(in: slider.bounds) else {
             check(false, "AppKit slider can render")

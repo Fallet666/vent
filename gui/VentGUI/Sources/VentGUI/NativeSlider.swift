@@ -9,6 +9,34 @@ struct NativeSlider: NSViewRepresentable {
     let isEnabled: Bool
     let onEditingChanged: ((Bool) -> Void)?
 
+    static func temperature(_ value: Binding<Double>, range: ClosedRange<Double>, unit: TemperatureUnit,
+                            onEditingChanged: ((Bool) -> Void)? = nil) -> some View {
+        let ticks = unit.sliderTicks(in: range)
+        let interval = unit == .celsius ? 10 : 20
+        let labels = ticks.reduce(into: [Double: String]()) { labels, tick in
+            let displayed = Int(unit.convert(tick).rounded())
+            if displayed.isMultiple(of: interval) || tick == ticks.first || tick == ticks.last {
+                labels[tick] = String(displayed)
+            }
+        }
+        return NativeSlider(value: value, range: range, step: 1, ticks: ticks, labels: labels,
+                            onEditingChanged: onEditingChanged)
+            .accessibilityLabel(Text("Target temperature"))
+            .accessibilityValue(Text("\(Int(unit.convert(value.wrappedValue).rounded())) \(unit.symbol)"))
+    }
+
+    static func rpm(_ value: Binding<Double>, range: ClosedRange<Int>, title: Text, isEnabled: Bool = true,
+                    onEditingChanged: ((Bool) -> Void)? = nil) -> some View {
+        let bounds = Double(range.lowerBound)...Double(range.upperBound)
+        let labels = Set(SliderScale.multiples(of: 1000, in: bounds) + [bounds.lowerBound, bounds.upperBound])
+        return NativeSlider(value: value, range: bounds, step: 50,
+                            ticks: SliderScale.multiples(of: 500, in: bounds),
+                            labels: Dictionary(uniqueKeysWithValues: labels.map { ($0, String(Int($0))) }),
+                            isEnabled: isEnabled, onEditingChanged: onEditingChanged)
+            .accessibilityLabel(title)
+            .accessibilityValue(Text("\(Int(value.wrappedValue)) RPM"))
+    }
+
     init(
         value: Binding<Double>,
         range: ClosedRange<Double>,
@@ -37,6 +65,10 @@ struct NativeSlider: NSViewRepresentable {
         slider.target = context.coordinator
         slider.action = #selector(Coordinator.sliderChanged(_:))
 
+        slider.onTrackingEnded = { [weak coordinator = context.coordinator] in
+            coordinator?.finishEditing()
+        }
+        slider.step = scale.step
         slider.ticks = scale.ticks
         slider.labels = labels
 
@@ -51,6 +83,7 @@ struct NativeSlider: NSViewRepresentable {
             nsView.doubleValue = value
         }
         nsView.isEnabled = isEnabled
+        nsView.step = scale.step
         nsView.ticks = scale.ticks
         nsView.labels = labels
     }
@@ -62,39 +95,62 @@ struct NativeSlider: NSViewRepresentable {
     final class Coordinator: NSObject {
         var parent: NativeSlider
         fileprivate(set) var isEditing = false
-        private var debounceTimer: Timer?
 
         init(_ parent: NativeSlider) {
             self.parent = parent
         }
 
-        deinit {
-            debounceTimer?.invalidate()
+        func finishEditing() {
+            guard isEditing else { return }
+            isEditing = false
+            parent.onEditingChanged?(false)
         }
 
-        @objc func sliderChanged(_ sender: NSSlider) {
+        @objc func sliderChanged(_ sender: TrackingSlider) {
             if !isEditing {
                 isEditing = true
                 parent.onEditingChanged?(true)
             }
             let value = parent.scale.selection(
-                at: sender.doubleValue, magnetize: (sender as? TrackingSlider)?.isTrackingMouse == true
+                at: sender.doubleValue, magnetize: sender.isTrackingMouse
             )
             sender.doubleValue = value
             parent.value = value
 
-            debounceTimer?.invalidate()
-            debounceTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: false) { [weak self] _ in
-                guard let self, self.isEditing else { return }
-                self.isEditing = false
-                self.parent.onEditingChanged?(false)
-            }
+            // A delayed write could overwrite a profile selected immediately after the drag.
+            if !sender.isTrackingMouse { finishEditing() }
         }
     }
 }
 
 final class TrackingSlider: NSSlider {
     private(set) var isTrackingMouse = false
+    var onTrackingEnded: (() -> Void)?
+    var step: Double = 1
+
+    override func keyDown(with event: NSEvent) {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
+        guard modifiers.isEmpty, let key = event.specialKey else { return super.keyDown(with: event) }
+        switch key {
+        case .rightArrow, .upArrow: _ = adjust(increasing: true)
+        case .leftArrow, .downArrow: _ = adjust(increasing: false)
+        default: super.keyDown(with: event)
+        }
+    }
+
+    override func accessibilityPerformIncrement() -> Bool { adjust(increasing: true) }
+    override func accessibilityPerformDecrement() -> Bool { adjust(increasing: false) }
+
+    private func adjust(increasing: Bool) -> Bool {
+        guard isEnabled else { return false }
+        // Hardware limits can lie between steps. Move to the first grid point inside the range.
+        let index = increasing ? floor(doubleValue / step) + 1 : ceil(doubleValue / step) - 1
+        let next = min(max(index * step, minValue), maxValue)
+        guard next != doubleValue else { return false }
+        doubleValue = next
+        return sendAction(action, to: target)
+    }
+
     var ticks: [Double] = [] {
         didSet {
             if oldValue != ticks { needsDisplay = true }
@@ -118,7 +174,10 @@ final class TrackingSlider: NSSlider {
 
     override func mouseDown(with event: NSEvent) {
         isTrackingMouse = true
-        defer { isTrackingMouse = false }
+        defer {
+            isTrackingMouse = false
+            onTrackingEnded?()
+        }
         super.mouseDown(with: event)
     }
 
