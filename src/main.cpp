@@ -7,6 +7,7 @@
 #include <csignal>
 #include <thread>
 #include <chrono>
+#include <unistd.h>
 
 using namespace vent;
 
@@ -382,18 +383,10 @@ static void cmd_write(FanController& ctrl, int argc, char** argv) {
     std::string key = argv[0];
     float value = std::atof(argv[1]);
 
-    if (daemon_is_running()) {
-        if (daemon_send_write_key(key, value)) {
-            std::cout << "Key '" << key << "' set to " << value << " via daemon\n";
-            return;
-        }
-        std::cerr << "Daemon raw write failed. Falling back to direct SMC write...\n";
-    }
-
     if (ctrl.write_key(key, value)) {
         std::cout << "Key '" << key << "' set to " << value << "\n";
     } else {
-        std::cerr << "Failed to write key '" << key << "'. Try running as root or install/start ventd.\n";
+        std::cerr << "Failed to write key '" << key << "'.\n";
     }
 }
 
@@ -421,7 +414,7 @@ static void print_usage() {
     std::cerr << "  unpersist-all                    Stop all persistent control\n";
     std::cerr << "  info                             Show platform, daemon, and sensor info\n";
     std::cerr << "  read <key>                       Read raw SMC key value\n";
-    std::cerr << "  write <key> <value>               Write raw SMC key value\n";
+    std::cerr << "  write <key> <value>               Write raw SMC key value (root only)\n";
     std::cerr << "  list-keys                        List all available SMC keys\n";
     std::cerr << "  monitor                          Monitor fans and temperatures (Ctrl+C to stop)\n";
     std::cerr << "  daemon install                   Install and start the fan control daemon\n";
@@ -460,6 +453,11 @@ int main(int argc, char** argv) {
             std::cerr << "Usage: ventctl daemon <install|uninstall|status|shutdown>\n";
             return 1;
         }
+    }
+
+    if (cmd == "write" && geteuid() != 0) {
+        std::cerr << "Direct SMC writes require root.\n";
+        return 1;
     }
 
     // Regular commands need SMC backend

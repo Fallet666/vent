@@ -1001,9 +1001,9 @@ enum VentInstaller {
     static func uninstallDaemon() -> InstallResult {
         let script = """
         set -e
-        if [ -S /tmp/ventd.sock ]; then
-            printf 'MODE AUTO\\n' | nc -U /tmp/ventd.sock >/dev/null 2>&1 || true
-            printf 'SHUTDOWN\\n' | nc -U /tmp/ventd.sock >/dev/null 2>&1 || true
+        if [ -S /var/run/vent/ventd.sock ]; then
+            printf 'MODE AUTO\\n' | nc -U /var/run/vent/ventd.sock >/dev/null 2>&1 || true
+            printf 'SHUTDOWN\\n' | nc -U /var/run/vent/ventd.sock >/dev/null 2>&1 || true
         fi
         launchctl bootout system/com.vent.daemon 2>/dev/null || true
         killall ventd 2>/dev/null || true

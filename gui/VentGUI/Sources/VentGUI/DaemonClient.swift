@@ -3,11 +3,23 @@ import Foundation
 
 public final class VentDaemonClient {
     public static let shared = VentDaemonClient()
-    private let sockPath = ProcessInfo.processInfo.environment["VENT_SOCKET_PATH"] ?? "/tmp/ventd.sock"
+    private let testPath = ProcessInfo.processInfo.environment["VENT_SOCKET_PATH"]
+    private let socketPath = "/var/run/vent/ventd.sock"
+    private let legacyPath = "/tmp/ventd.sock"
 
     private init() {}
 
     func sendCommand(_ command: String) -> String? {
+        if let testPath {
+            return sendCommand(command, to: testPath)
+        }
+        // Keep the installed helper reachable for Auto and upgrades until it is replaced.
+        var info = stat()
+        let legacy = lstat(socketPath, &info) != 0 && errno == ENOENT
+        return sendCommand(command, to: legacy ? legacyPath : socketPath)
+    }
+
+    private func sendCommand(_ command: String, to sockPath: String) -> String? {
         let socketDescriptor = socket(AF_UNIX, SOCK_STREAM, 0)
         guard socketDescriptor >= 0 else { return nil }
 
@@ -34,7 +46,10 @@ public final class VentDaemonClient {
             }
         }
 
-        guard connectResult == 0 else {
+        var uid: uid_t = 0
+        var gid: gid_t = 0
+        guard connectResult == 0,
+              testPath != nil || (getpeereid(socketDescriptor, &uid, &gid) == 0 && uid == 0) else {
             close(socketDescriptor)
             return nil
         }
@@ -70,12 +85,10 @@ public final class VentDaemonClient {
             var info = stat()
             return lstat(path, &info) != 0 && errno == ENOENT
         }
-        guard isMissing(sockPath) else { return false }
-        if sockPath == "/tmp/ventd.sock" {
-            return isMissing("/Library/LaunchDaemons/com.vent.daemon.plist") &&
-                isMissing("/usr/local/bin/ventd")
-        }
-        return true
+        if let testPath { return isMissing(testPath) }
+        return isMissing(socketPath) && isMissing(legacyPath) &&
+            isMissing("/Library/LaunchDaemons/com.vent.daemon.plist") &&
+            isMissing("/usr/local/bin/ventd")
     }
 
     func isRunning() -> Bool {

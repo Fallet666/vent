@@ -29,6 +29,12 @@ static int connect_to_daemon() {
         close(fd);
         return -1;
     }
+    uid_t uid;
+    gid_t gid;
+    if (getpeereid(fd, &uid, &gid) != 0 || uid != 0) {
+        close(fd);
+        return -1;
+    }
     return fd;
 }
 
@@ -82,11 +88,6 @@ bool daemon_send_set_percent(uint32_t index, float percent) {
 
 bool daemon_send_set_all(float speed_rpm) {
     std::string cmd = "SETALL " + std::to_string(speed_rpm);
-    return daemon_send_command(cmd);
-}
-
-bool daemon_send_write_key(const std::string& key, float value) {
-    std::string cmd = "WRITE " + key + " " + std::to_string(value);
     return daemon_send_command(cmd);
 }
 
@@ -154,8 +155,7 @@ bool daemon_cmd_install(const std::vector<std::string>& /*args*/) {
         "# Kill old daemon\n"
         "launchctl bootout system/com.vent.daemon 2>/dev/null || true\n"
         "killall ventd 2>/dev/null || true\n"
-        "rm -f '" + std::string(DAEMON_SOCKET_PATH) + "'\n"
-        "rm -f '" + std::string(DAEMON_PID_PATH) + "'\n"
+        "rm -f /tmp/ventd.sock /tmp/ventd.pid\n"
         "touch /var/log/ventd.log /var/log/ventd.err\n"
         "chmod 644 /var/log/ventd.log /var/log/ventd.err\n"
         "\n"
@@ -226,8 +226,7 @@ bool daemon_cmd_uninstall(const std::vector<std::string>& /*args*/) {
         "launchctl bootout system/com.vent.daemon 2>/dev/null || "
         "launchctl unload /Library/LaunchDaemons/com.vent.daemon.plist 2>/dev/null || true\n"
         "killall ventd 2>/dev/null || true\n"
-        "rm -f '" + std::string(DAEMON_SOCKET_PATH) + "'\n"
-        "rm -f '" + std::string(DAEMON_PID_PATH) + "'\n"
+        "rm -f /tmp/ventd.sock /tmp/ventd.pid\n"
         "rm -f /Library/LaunchDaemons/com.vent.daemon.plist\n"
         "rm -f /var/log/ventd.log /var/log/ventd.err\n"
         "echo 'Daemon uninstalled.'\n";

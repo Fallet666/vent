@@ -38,7 +38,7 @@ Hardware support depends on the model and available SMC keys. Do not assume thes
 
 ```text
 Vent.app — SwiftUI panel in the menu bar
-  └─ DaemonClient — local Unix socket /tmp/ventd.sock
+  └─ DaemonClient — local Unix socket /var/run/vent/ventd.sock
        └─ ventd — C++17 launchd helper with elevated privileges
             ├─ SMC fan reads and writes
             ├─ Temperature sensors (SMC / Apple Silicon HID)
@@ -47,6 +47,10 @@ Vent.app — SwiftUI panel in the menu bar
 
 ventctl — CLI using the same local protocol
 ```
+
+The helper checks the peer UID on connection and before processing commands. Only root and the active console user have access. Shutdown requires root. The helper does not accept raw SMC writes. A direct `ventctl write` requires a root process. Any process running as the console user can still issue fan commands.
+
+When upgrading from 1.3.10, replace the helper as well as the app. The GUI can communicate with the old root helper during migration. The old helper retains its original access policy until replaced.
 
 Closing the panel preserves the selected mode. Quitting the app waits for the helper to acknowledge Auto; an error keeps the app open. The launchd helper itself remains installed. Update checks and downloads use GitHub separately from the local fan-control protocol.
 

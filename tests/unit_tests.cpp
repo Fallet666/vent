@@ -3,6 +3,8 @@
 #include "smc_types.h"
 
 #include <cmath>
+#include <sys/socket.h>
+#include <unistd.h>
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -92,12 +94,21 @@ void TestSplitCommand_AllWhitespace() {
 void TestDaemonConstants() {
     Expect(std::string(APP_VERSION).find('.') != std::string::npos,
            "APP_VERSION should contain a dot");
-    Expect(std::string(DAEMON_SOCKET_PATH) == "/tmp/ventd.sock",
+    Expect(std::string(DAEMON_SOCKET_PATH) == "/var/run/vent/ventd.sock",
            "socket path stable");
-    Expect(std::string(DAEMON_PID_PATH) == "/tmp/ventd.pid",
+    Expect(std::string(DAEMON_PID_PATH) == "/var/run/vent/ventd.pid",
            "pid path stable");
     Expect(RECONCILIATION_INTERVAL_MS == 300, "reconciliation 300ms");
     Expect(MAX_FANS == 16, "max fans 16");
+    Expect(!daemon_peer_allowed(-1, 0, false), "missing peer credentials deny access");
+    int peers[2];
+    Expect(socketpair(AF_UNIX, SOCK_STREAM, 0, peers) == 0, "local test socket");
+    const auto uid = geteuid();
+    Expect(daemon_peer_allowed(peers[0], uid, false), "console user can connect");
+    Expect(daemon_peer_allowed(peers[0], uid + 1, false) == (uid == 0), "other sessions denied");
+    Expect(daemon_peer_allowed(peers[0], uid, true) == (uid == 0), "shutdown requires root");
+    close(peers[0]);
+    close(peers[1]);
 }
 
 // ============================================================

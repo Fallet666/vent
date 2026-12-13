@@ -3,6 +3,7 @@
 #include "vent_config.h"
 #include <iostream>
 #include <cstring>
+#include <cmath>
 #include <cstdio>
 #include <csignal>
 #include <chrono>
@@ -30,12 +31,28 @@ static void handle_signal(int) {
     g_running = false;
 }
 
-static bool safe_stoul(const std::string& s, uint32_t& out) {
-    try { out = std::stoul(s); return true; } catch (...) { return false; }
+static bool parse_fan_index(const std::string& value, uint32_t& index) {
+    try {
+        size_t used = 0;
+        const auto parsed = std::stoul(value, &used);
+        if (used != value.size() || parsed >= MAX_FANS) {
+            return false;
+        }
+        index = static_cast<uint32_t>(parsed);
+        return true;
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
-static bool safe_stof(const std::string& s, float& out) {
-    try { out = std::stof(s); return true; } catch (...) { return false; }
+static bool safe_stof(const std::string& value, float& result) {
+    try {
+        size_t used = 0;
+        result = std::stof(value, &used);
+        return used == value.size() && std::isfinite(result);
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
 static bool set_nonblocking(int fd) {
@@ -150,22 +167,28 @@ static float rpm_for_temperature(float current_temperature, float target_tempera
     return min_speed + (max_speed - min_speed) * normalized;
 }
 
-static bool write_raw_key(SMCBackend& backend, const std::string& key, float value) {
-    if (key.size() != 4) {
-        return false;
+// get_fan(index) can return a record even when the SMC has no such fan.
+static std::optional<FanInfo> detected_fan(SMCBackend& backend, uint32_t index) {
+    for (const auto& fan : backend.get_all_fans()) {
+        if (fan.index == index) {
+            return fan;
+        }
     }
+    return std::nullopt;
+}
 
-    auto current = backend.read_key(key.c_str());
-    if (!current) {
-        return false;
-    }
+static bool valid_fan_speed(const FanInfo& fan, float speed) {
+    return fan.min_speed >= 0 && fan.max_speed > fan.min_speed &&
+        speed >= fan.min_speed && speed <= fan.max_speed && std::isfinite(speed);
+}
 
-    SMCValue write_value{};
-    std::strncpy(write_value.key, key.c_str(), 4);
-    write_value.data_size = current->data_size;
-    write_value.data_type = current->data_type;
-    float_to_bytes(value, write_value.bytes, current->data_type, current->data_size);
-    return backend.write_key(write_value);
+static uid_t console_user() {
+    struct stat console{};
+    return stat("/dev/console", &console) == 0 ? console.st_uid : 0;
+}
+
+static bool set_socket_owner(uid_t uid) {
+    return chown(DAEMON_SOCKET_PATH, uid, 0) == 0 && chmod(DAEMON_SOCKET_PATH, 0600) == 0;
 }
 
 int main(int argc, char** argv) {
@@ -179,6 +202,19 @@ int main(int argc, char** argv) {
         }
     }
 
+    struct stat directory{};
+    if (geteuid() != 0 ||
+        (mkdir(DAEMON_RUNTIME_DIR, 0755) != 0 && errno != EEXIST) ||
+        lstat(DAEMON_RUNTIME_DIR, &directory) != 0 || !S_ISDIR(directory.st_mode) ||
+        directory.st_uid != 0 || (directory.st_mode & 0022) != 0) {
+        std::cerr << "A protected root-owned runtime directory is required.\n";
+        return 1;
+    }
+
+    if (chmod(DAEMON_RUNTIME_DIR, 0755) != 0) {
+        return 1;
+    }
+
     // Open SMC
     auto backend = create_smc_backend();
     if (!backend) {
@@ -188,8 +224,12 @@ int main(int argc, char** argv) {
     std::cerr << "SMC opened: " << backend->get_platform_name() << "\n";
 
     // Single-instance guard via PID file
-    int pid_fd = open(DAEMON_PID_PATH, O_CREAT | O_WRONLY, 0644);
-    if (pid_fd >= 0) {
+    int pid_fd = open(DAEMON_PID_PATH, O_CREAT | O_WRONLY | O_NOFOLLOW, 0644);
+    if (pid_fd < 0) {
+        std::cerr << "Could not open daemon lock.\n";
+        return 1;
+    }
+    {
         struct flock fl = {};
         fl.l_type = F_WRLCK;
         fl.l_whence = SEEK_SET;
@@ -219,13 +259,20 @@ int main(int argc, char** argv) {
     std::strncpy(addr.sun_path, DAEMON_SOCKET_PATH, sizeof(addr.sun_path) - 1);
     addr.sun_path[sizeof(addr.sun_path) - 1] = '\0';
 
-    umask(0);
+    umask(0077);
     if (bind(server_fd, (struct sockaddr*)&addr, sizeof(addr)) < 0) {
         std::cerr << "Failed to bind socket\n";
         close(server_fd);
         return 1;
     }
-    chmod(DAEMON_SOCKET_PATH, 0666);
+    uid_t owner = console_user();
+    if (!set_socket_owner(owner)) {
+        std::cerr << "Could not restrict daemon socket.\n";
+        close(server_fd);
+        unlink(DAEMON_SOCKET_PATH);
+        return 1;
+    }
+    uint64_t last_owner_check = 0;
 
     if (listen(server_fd, 8) < 0) {
         std::cerr << "Failed to listen on socket\n";
@@ -293,6 +340,32 @@ int main(int argc, char** argv) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
         uint64_t now = now_ms();
 
+        // launchd keeps the helper alive across logout and fast user switching.
+        if (now - last_owner_check >= 1000) {
+            last_owner_check = now;
+            const uid_t current = console_user();
+            if (owner != current) {
+                if (!set_socket_owner(current)) {
+                    break;
+                }
+                owner = current;
+                if (!power.sleeping) {
+                    for (const auto& entry : overrides) {
+                        if (!backend->set_fan_manual_mode(entry.first, false)) {
+                            std::cerr << "Session change: failed to return fan to Auto\n";
+                        }
+                    }
+                    overrides.clear();
+                    overrides_dirty = true;
+                    control_mode = ControlMode::Auto;
+                }
+                for (const auto& client : clients) {
+                    close(client.fd);
+                }
+                clients.clear();
+            }
+        }
+
         // --- Socket I/O ---
         pfds.clear();
         pfds.push_back({server_fd, POLLIN, 0});
@@ -311,7 +384,7 @@ int main(int argc, char** argv) {
             while (true) {
                 int client_fd = accept(server_fd, nullptr, nullptr);
                 if (client_fd < 0) break;
-                if (set_nonblocking(client_fd)) {
+                if (daemon_peer_allowed(client_fd, console_user(), false) && set_nonblocking(client_fd)) {
                     clients.push_back({client_fd, ""});
                 } else {
                     close(client_fd);
@@ -354,47 +427,44 @@ int main(int argc, char** argv) {
                         std::string response;
 
                         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
+                        if (!daemon_peer_allowed(it->fd, console_user(), cmd == "SHUTDOWN")) {
+                            disconnected = true;
+                            break;
+                        }
                         if (power.sleeping && (cmd == "SET" || cmd == "SETP" || cmd == "SETALL" ||
-                                               cmd == "WRITE" || cmd == "MODE" || cmd == "AUTO" ||
+                                               cmd == "MODE" || cmd == "AUTO" ||
                                                cmd == "AUTOALL")) {
                             response = "ERR System is sleeping";
-                        } else if (cmd == "SET" && parts.size() >= 3) {
+                        } else if ((cmd == "SET" || cmd == "SETP") && parts.size() >= 3) {
                             uint32_t fan_idx;
-                            float speed;
-                            if (!safe_stoul(parts[1], fan_idx) || !safe_stof(parts[2], speed)) {
+                            float requested;
+                            if (!parse_fan_index(parts[1], fan_idx) || !safe_stof(parts[2], requested)) {
                                 response = "ERR Invalid argument";
-                            } else {
-                                control_mode = ControlMode::ManualRPM;
-                                overrides[fan_idx] = speed;
-                                backend->set_fan_target_speed(fan_idx, speed);
-                                overrides_dirty = true;
-                                response = "OK";
-                            }
-                        } else if (cmd == "SETP" && parts.size() >= 3) {
-                            uint32_t fan_idx;
-                            float percent;
-                            if (!safe_stoul(parts[1], fan_idx) || !safe_stof(parts[2], percent)) {
-                                response = "ERR Invalid argument";
-                            } else {
-                                auto fan = backend->get_fan(fan_idx);
-                                if (fan) {
-                                    float range = fan->max_speed - fan->min_speed;
-                                    float speed = fan->min_speed + range * (percent / 100.0f);
+                            } else if (const auto fan = detected_fan(*backend, fan_idx)) {
+                                const float speed = cmd == "SET" ? requested :
+                                    fan->min_speed + (fan->max_speed - fan->min_speed) * (requested / 100.0f);
+                                if ((cmd == "SETP" && (requested < 0 || requested > 100)) ||
+                                    !valid_fan_speed(*fan, speed)) {
+                                    response = "ERR Invalid speed";
+                                } else {
                                     control_mode = ControlMode::ManualRPM;
                                     overrides[fan_idx] = speed;
                                     backend->set_fan_target_speed(fan_idx, speed);
                                     overrides_dirty = true;
                                     response = "OK";
-                                } else {
-                                    response = "ERR Fan not found";
                                 }
+                            } else {
+                                response = "ERR Fan not found";
                             }
                         } else if (cmd == "SETALL" && parts.size() >= 2) {
                             float speed;
-                            if (!safe_stof(parts[1], speed)) {
+                            const auto fans = backend->get_all_fans();
+                            if (!safe_stof(parts[1], speed) || fans.empty() ||
+                                !std::all_of(fans.begin(), fans.end(), [speed](const FanInfo& fan) {
+                                    return valid_fan_speed(fan, speed);
+                                })) {
                                 response = "ERR Invalid argument";
                             } else {
-                                auto fans = backend->get_all_fans();
                                 control_mode = ControlMode::ManualRPM;
                                 for (const auto& fan : fans) {
                                     overrides[fan.index] = speed;
@@ -403,18 +473,9 @@ int main(int argc, char** argv) {
                                 overrides_dirty = true;
                                 response = "OK";
                             }
-                        } else if (cmd == "WRITE" && parts.size() >= 3) {
-                            const std::string& key = parts[1];
-                            float value;
-                            if (!safe_stof(parts[2], value)) {
-                                response = "ERR Invalid argument";
-                            } else {
-                                bool ok = write_raw_key(*backend, key, value);
-                                response = ok ? "OK" : "ERR Failed to write key";
-                            }
                         } else if (cmd == "AUTO" && parts.size() >= 2) {
                             uint32_t fan_idx;
-                            if (!safe_stoul(parts[1], fan_idx)) {
+                            if (!parse_fan_index(parts[1], fan_idx) || !detected_fan(*backend, fan_idx)) {
                                 response = "ERR Invalid argument";
                             } else {
                                 bool ok = backend->set_fan_manual_mode(fan_idx, false);

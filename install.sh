@@ -4,8 +4,6 @@ set -e
 PROJECT_DIR="$(cd "$(dirname "$0")" && pwd)"
 RESOURCE_DIR="$PROJECT_DIR/gui/VentGUI/Sources/VentGUI/Resources"
 APP_DIR="/Applications/Vent.app"
-DAEMON_SOCKET_PATH="/tmp/ventd.sock"
-DAEMON_PID_PATH="/tmp/ventd.pid"
 
 echo "=== Building C++ binaries ==="
 cmake --build "$PROJECT_DIR/build"
@@ -74,8 +72,8 @@ sudo chmod 755 /usr/local/bin/ventd /usr/local/bin/ventctl
 # Kill old daemon
 sudo launchctl bootout system/com.vent.daemon 2>/dev/null || true
 sudo killall ventd 2>/dev/null || true
-sudo rm -f "$DAEMON_SOCKET_PATH"
-sudo rm -f "$DAEMON_PID_PATH"
+# The new daemon manages its own socket and lock. Remove only legacy files.
+sudo rm -f /tmp/ventd.sock /tmp/ventd.pid
 sudo touch /var/log/ventd.log /var/log/ventd.err
 sudo chmod 644 /var/log/ventd.log /var/log/ventd.err
 

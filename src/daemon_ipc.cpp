@@ -1,7 +1,19 @@
 #include "daemon_ipc.h"
 #include "smc_types.h"
 
+#include <unistd.h>
+#include <sys/socket.h>
+
 namespace vent {
+
+bool daemon_peer_allowed(int fd, uid_t console_uid, bool root_only) {
+    uid_t peer_uid;
+    gid_t peer_gid;
+    if (getpeereid(fd, &peer_uid, &peer_gid) != 0) {
+        return false;
+    }
+    return peer_uid == 0 || (!root_only && peer_uid == console_uid);
+}
 
 void format_temperatures(const std::vector<TemperatureInfo>& temperatures, std::string& response) {
     response.clear();
