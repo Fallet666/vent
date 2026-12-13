@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 #include <string>
 #include <sys/socket.h>
@@ -79,6 +80,20 @@ struct PowerState {
     io_connect_t connection = IO_OBJECT_NULL;
     bool sleeping = false;
     std::unordered_set<uint32_t> failed_releases{};
+
+    void retry_releases() {
+        if (sleeping) {
+            return;
+        }
+        for (auto it = failed_releases.begin(); it != failed_releases.end();) {
+            // A new target supersedes a pending release from the previous session.
+            if (overrides.count(*it) || backend.set_fan_manual_mode(*it, false)) {
+                it = failed_releases.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
 };
 
 static void power_callback(void* context, io_service_t, natural_t message, void* argument) {
@@ -88,7 +103,7 @@ static void power_callback(void* context, io_service_t, natural_t message, void*
     } else if (message == kIOMessageSystemWillSleep) {
         state.sleeping = true;
         auto fans = state.backend.get_all_fans();
-        std::unordered_set<uint32_t> fan_indices;
+        auto fan_indices = std::move(state.failed_releases);
         for (const auto& fan : fans) {
             fan_indices.insert(fan.index);
         }
@@ -108,14 +123,9 @@ static void power_callback(void* context, io_service_t, natural_t message, void*
         state.mode = ControlMode::Auto;
         IOAllowPowerChange(state.connection, reinterpret_cast<intptr_t>(argument));
     } else if (message == kIOMessageSystemHasPoweredOn) {
-        for (uint32_t index : state.failed_releases) {
-            if (!state.backend.set_fan_manual_mode(index, false)) {
-                std::cerr << "wake: failed to set fan " << index << " to auto\n";
-            }
-        }
-        state.failed_releases.clear();
         state.backend.invalidate_temperature_cache();
         state.sleeping = false;
+        state.retry_releases();
     }
 }
 
@@ -343,6 +353,7 @@ int main(int argc, char** argv) {
         // launchd keeps the helper alive across logout and fast user switching.
         if (now - last_owner_check >= 1000) {
             last_owner_check = now;
+            power.retry_releases();
             const uid_t current = console_user();
             if (owner != current) {
                 if (!set_socket_owner(current)) {
@@ -352,6 +363,7 @@ int main(int argc, char** argv) {
                 if (!power.sleeping) {
                     for (const auto& entry : overrides) {
                         if (!backend->set_fan_manual_mode(entry.first, false)) {
+                            power.failed_releases.insert(entry.first);
                             std::cerr << "Session change: failed to return fan to Auto\n";
                         }
                     }
@@ -655,6 +667,7 @@ int main(int argc, char** argv) {
     }
 
     // Cleanup all fans on exit
+    power.retry_releases();
     for (auto& [idx, _] : overrides) {
         backend->set_fan_manual_mode(idx, false);
     }
