@@ -33,6 +33,7 @@ struct NativeSlider: NSViewRepresentable {
                             ticks: SliderScale.multiples(of: 500, in: bounds),
                             labels: Dictionary(uniqueKeysWithValues: labels.map { ($0, String(Int($0))) }),
                             isEnabled: isEnabled, onEditingChanged: onEditingChanged)
+            .padding(.bottom, 6)
             .accessibilityLabel(title)
             .accessibilityValue(Text("\(Int(value.wrappedValue)) RPM"))
     }

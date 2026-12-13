@@ -76,6 +76,7 @@ public:
     void stop_all_persistent_fan_control() override;
 
     std::vector<TemperatureInfo> get_all_temperatures() override;
+    void invalidate_temperature_cache() override;
 
     std::string get_platform_name() const override;
 
@@ -98,6 +99,13 @@ private:
     KeyInfoCacheEntry key_info_cache_[KEY_INFO_CACHE_SIZE];
     int key_info_cache_count_ = 0;
     mutable os_unfair_lock key_info_lock_ = OS_UNFAIR_LOCK_INIT;
+
+    std::mutex temperature_mutex_;
+    std::vector<uint32_t> temperature_keys_;
+    uint32_t scanned_key_count_ = 0;
+    std::chrono::steady_clock::time_point next_key_scan_{};
+    std::vector<TemperatureInfo> cached_hid_temps_;
+    std::chrono::steady_clock::time_point next_hid_read_{};
 
     struct PersistentFanControl {
         uint32_t index = 0;

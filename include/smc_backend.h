@@ -34,6 +34,7 @@ public:
     virtual void stop_all_persistent_fan_control() = 0;
 
     virtual std::vector<TemperatureInfo> get_all_temperatures() = 0;
+    virtual void invalidate_temperature_cache() {}
 
     virtual std::string get_platform_name() const = 0;
 };

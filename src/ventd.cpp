@@ -97,6 +97,7 @@ static void power_callback(void* context, io_service_t, natural_t message, void*
             }
         }
         state.failed_releases.clear();
+        state.backend.invalidate_temperature_cache();
         state.sleeping = false;
     }
 }
@@ -284,13 +285,16 @@ int main(int argc, char** argv) {
     last_hottest_temperature = hottest_temperature(cached_temperatures);
     last_temperature_cache = now_ms();
 
+    std::vector<struct pollfd> pfds;
+    std::string temperature_response;
+
     // Main loop
     while (g_running) {
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0, true);
         uint64_t now = now_ms();
 
         // --- Socket I/O ---
-        std::vector<struct pollfd> pfds;
+        pfds.clear();
         pfds.push_back({server_fd, POLLIN, 0});
         for (auto& c : clients) {
             pfds.push_back({c.fd, POLLIN, 0});
@@ -482,8 +486,8 @@ int main(int argc, char** argv) {
                                 std::to_string(MAX_USABLE_TEMPERATURE_C);
                         } else if (cmd == "FANS") {
                             auto fans = backend->get_all_fans();
-                            response.reserve(fans.size() * 64 + 16);
                             response = "FANS " + std::to_string(fans.size());
+                            response.reserve(fans.size() * 64 + 16);
                             for (const auto& fan : fans) {
                                 float target = fan.target_speed;
                                 auto it = overrides.find(fan.index);
@@ -498,11 +502,10 @@ int main(int argc, char** argv) {
                                     std::to_string(fan.manual_mode ? 1 : 0);
                             }
                         } else if (cmd == "TEMPS") {
-                            response.reserve(cached_temperatures.size() * 48 + 16);
-                            response = "TEMPS " + std::to_string(cached_temperatures.size());
-                            for (const auto& temperature : cached_temperatures) {
-                                response += "\n" + temperature.key + " " + std::to_string(temperature.value);
+                            if (temperature_response.empty()) {
+                                format_temperatures(cached_temperatures, temperature_response);
                             }
+                            write(it->fd, temperature_response.data(), temperature_response.size());
                         } else if (cmd == "STATUS") {
                             response = "STATUS " + std::to_string(overrides.size());
                             for (auto& [idx, speed] : overrides) {
@@ -547,6 +550,7 @@ int main(int argc, char** argv) {
         if (!power.sleeping && now - last_temperature_cache >= static_cast<uint64_t>(AUTO_TEMPERATURE_INTERVAL_MS)) {
             last_temperature_cache = now;
             cached_temperatures = backend->get_all_temperatures();
+            temperature_response.clear();
             last_hottest_temperature = hottest_temperature(cached_temperatures);
         }
 

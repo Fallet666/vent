@@ -40,6 +40,14 @@ void ExpectNear(float actual, float expected, float tolerance, const std::string
 // split_command tests
 // ============================================================
 
+void TestTemperatureResponse() {
+    std::string response;
+    format_temperatures({{"TC0P", 54.5f}, {"GPU_Die", 42.0f}}, response);
+    Expect(response == "TEMPS 2\nTC0P 54.500000\nGPU_Die 42.000000\n", "TEMPS wire format");
+    format_temperatures({}, response);
+    Expect(response == "TEMPS 0\n", "empty snapshot replaces previous temperatures");
+}
+
 void TestSplitCommand_Basic() {
     auto parts = split_command("SETALL 3000");
     Expect(parts.size() == 2, "SETALL 3000 => 2 parts");
@@ -355,6 +363,8 @@ int main() {
     TestSplitCommand_SingleToken();
     TestSplitCommand_TrailingWhitespace();
     TestSplitCommand_AllWhitespace();
+
+    TestTemperatureResponse();
 
     // daemon constants
     TestDaemonConstants();

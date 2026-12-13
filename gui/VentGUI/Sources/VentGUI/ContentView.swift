@@ -586,10 +586,13 @@ struct ContentView: View {
     }
 
     private var panelHeader: some View {
-        ZStack(alignment: .trailing) {
-            (settingsVisible ? Text("Settings") : Text(verbatim: "Vent"))
-                .font(.headline)
-                .frame(maxWidth: .infinity)
+        (settingsVisible ? Text("Settings") : Text(verbatim: "Vent"))
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+    }
+
+    private var footerView: some View {
+        HStack {
             Button {
                 profileToEdit = nil
                 showsSettings.toggle()
@@ -602,12 +605,6 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .help(settingsVisible ? "Close settings" : "Settings")
             .accessibilityLabel(settingsVisible ? Text("Close settings") : Text("Settings"))
-        }
-        .frame(height: 24)
-    }
-
-    private var footerView: some View {
-        HStack {
             Spacer()
             Button(String(localized: "Quit Vent")) {
                 daemon.quit()

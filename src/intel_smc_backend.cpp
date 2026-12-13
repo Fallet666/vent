@@ -16,6 +16,7 @@
 #include <mach/mach_port.h>
 #include <sys/sysctl.h>
 #include <set>
+#include <utility>
 
 namespace vent {
 
@@ -29,8 +30,7 @@ std::vector<TemperatureInfo> read_powermetrics_temperatures() {
     char line[512];
     int temperature_index = 0;
     while (fgets(line, sizeof(line), pipe)) {
-        std::string text(line);
-        std::string lowercase = text;
+        std::string lowercase(line);
         std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(), [](unsigned char character) {
             return static_cast<char>(std::tolower(character));
         });
@@ -46,10 +46,7 @@ std::vector<TemperatureInfo> read_powermetrics_temperatures() {
         float value = std::strtof(cursor, &end);
         if (end == cursor || !is_temperature_usable("PM", value)) continue;
 
-        TemperatureInfo temperature;
-        temperature.key = "PM" + std::to_string(temperature_index++);
-        temperature.value = value;
-        temperatures.push_back(temperature);
+        temperatures.push_back({"PM" + std::to_string(temperature_index++), value});
     }
 
     pclose(pipe);
@@ -149,10 +146,7 @@ std::vector<TemperatureInfo> read_hid_temperatures() {
         float temp_float = static_cast<float>(temp_value);
         if (temp_float < MIN_USABLE_TEMPERATURE_C || temp_float >= MAX_USABLE_TEMPERATURE_C) continue;
 
-        TemperatureInfo temperature;
-        temperature.key = name;
-        temperature.value = temp_float;
-        temperatures.push_back(temperature);
+        temperatures.push_back({std::move(name), temp_float});
     }
 
     CFRelease(services);
@@ -255,6 +249,7 @@ bool IntelSMCBackend::initialize() {
 void IntelSMCBackend::shutdown() {
     stop_all_persistent_fan_control();
     if (initialized_) {
+        invalidate_temperature_cache();
         IOServiceClose(connection_);
         connection_ = 0;
         initialized_ = false;
@@ -631,7 +626,14 @@ static void merge_temps(std::vector<TemperatureInfo>& dest, const std::vector<Te
     }
 }
 
+void IntelSMCBackend::invalidate_temperature_cache() {
+    std::lock_guard<std::mutex> lock(temperature_mutex_);
+    scanned_key_count_ = 0;
+    next_hid_read_ = {};
+}
+
 std::vector<TemperatureInfo> IntelSMCBackend::get_all_temperatures() {
+    std::lock_guard<std::mutex> lock(temperature_mutex_);
     std::vector<TemperatureInfo> temps;
     if (!initialized_) return temps;
 
@@ -642,61 +644,60 @@ std::vector<TemperatureInfo> IntelSMCBackend::get_all_temperatures() {
         float temperature_value = get_float_from_val(*value);
         if (!is_temperature_usable(key, temperature_value)) continue;
 
-        TemperatureInfo temperature;
-        temperature.key = key;
-        temperature.value = temperature_value;
-        temps.push_back(temperature);
+        temps.push_back({key, temperature_value});
     }
 
     uint32_t total = read_key_count();
     if (total == 0) {
+        scanned_key_count_ = 0;
         auto hid_temps = read_hid_temperatures();
-        merge_temps(temps, std::move(hid_temps));
-        if (temps.empty()) return read_powermetrics_temperatures();
+        if (temps.empty()) {
+            if (hid_temps.empty()) return read_powermetrics_temperatures();
+            return hid_temps;
+        }
+        merge_temps(temps, hid_temps);
         return temps;
     }
 
-    for (uint32_t i = 0; i < total; ++i) {
-        SMCKeyData input{};
-        SMCKeyData output{};
+    // Cache discovery only. Read every candidate again even if its last value was invalid.
+    const auto now = std::chrono::steady_clock::now();
+    if (total != scanned_key_count_ || now >= next_key_scan_) {
+        temperature_keys_.clear();
+        bool complete = true;
+        for (uint32_t i = 0; i < total; ++i) {
+            SMCKeyData input{};
+            SMCKeyData output{};
+            input.data8 = SMC_CMD_READ_INDEX;
+            input.data32 = i;
+            if (smc_call(KERNEL_INDEX_SMC, &input, &output) != kIOReturnSuccess || output.key == 0) {
+                complete = false;
+                continue;
+            }
+            if ((output.key >> 24) == 'T') temperature_keys_.push_back(output.key);
+        }
+        scanned_key_count_ = complete ? total : 0;
+        next_key_scan_ = now + std::chrono::minutes(1);
+    }
 
-        input.data8 = SMC_CMD_READ_INDEX;
-        input.data32 = i;
-
-        kern_return_t result = smc_call(KERNEL_INDEX_SMC, &input, &output);
-        if (result != kIOReturnSuccess) continue;
-
-        std::string key_str = key_to_string(output.key);
-
-        if (key_str.empty() || key_str[0] != 'T') continue;
-
+    for (uint32_t key : temperature_keys_) {
         SMCValue val{};
-        if (read_key_internal(output.key, &val) != kIOReturnSuccess) continue;
+        if (read_key_internal(key, &val) != kIOReturnSuccess) continue;
 
         if (val.data_type == SMCDataType::SP78 && val.data_size >= 2) {
             float temperature_value = get_float_from_val(val);
+            auto key_str = key_to_string(key);
             if (!is_temperature_usable(key_str, temperature_value)) continue;
-
-            TemperatureInfo temp;
-            temp.key = key_str;
-            temp.value = temperature_value;
-            temps.push_back(temp);
+            temps.push_back({std::move(key_str), temperature_value});
         }
     }
 
-    static std::vector<TemperatureInfo> cached_hid_temps;
-    static auto last_hid_read = std::chrono::steady_clock::time_point{};
-    auto now = std::chrono::steady_clock::now();
-    if (now - last_hid_read >= std::chrono::seconds(5)) {
-        cached_hid_temps = read_hid_temperatures();
-        last_hid_read = now;
+    if (now >= next_hid_read_) {
+        cached_hid_temps_ = read_hid_temperatures();
+        next_hid_read_ = now + std::chrono::seconds(5);
     }
-    merge_temps(temps, cached_hid_temps);
+    merge_temps(temps, cached_hid_temps_);
 
-    if (temps.empty()) {
-        auto pm_temps = read_powermetrics_temperatures();
-        merge_temps(temps, std::move(pm_temps));
-    }
+    if (temps.empty()) return read_powermetrics_temperatures();
 
     return temps;
 }
