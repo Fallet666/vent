@@ -439,7 +439,7 @@ final class VentDaemonManager: ObservableObject {
 
     var helperNeedsUpdate: Bool {
         guard let helperVersion else { return !daemonOnline }
-        return compareReleaseVersions(helperVersion, bundledVersion) != .orderedSame
+        return compareReleaseVersions(helperVersion, bundledVersion) == .orderedAscending
     }
 
     var appUpdateAvailable: Bool {

@@ -111,6 +111,10 @@ enum UpdateIntegration {
         check(!next.appUpdateAvailable, "older beta never offered as downgrade from RC")
         next.helperVersion = "1.3.9-beta.1"
         check(next.helperNeedsUpdate, "helper prerelease difference detected")
+        next.helperVersion = next.bundledVersion
+        check(!next.helperNeedsUpdate, "matching helper needs no update")
+        next.helperVersion = "1.3.9"
+        check(!next.helperNeedsUpdate, "newer stable helper is not offered a downgrade to RC")
         for channel in UpdateChannel.allCases {
             defaults.set(channel.rawValue, forKey: UpdateChannel.preferenceKey)
             let promotion = VentDaemonManager(startRefreshLoop: false, fetchRelease: { selected in

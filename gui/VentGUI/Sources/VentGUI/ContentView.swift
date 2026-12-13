@@ -116,6 +116,20 @@ struct ContentView: View {
     @ViewBuilder
     private var mainView: some View {
         if daemon.daemonOnline {
+            if daemon.helperNeedsUpdate && !daemon.isInstalling && !daemon.isUninstalling {
+                Button {
+                    settingsSection = .general
+                    showsSettings = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Label("Update Helper", systemImage: "arrow.down.circle.fill")
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.orange)
+                }
+                .buttonStyle(.plain)
+            }
             temperatureView
             noiseWarningBanner
             profilePickerView
@@ -259,6 +273,8 @@ struct ContentView: View {
             }
         }
         .pickerStyle(.segmented)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
         .modeCard()
     }
 
@@ -659,7 +675,7 @@ struct ContentView: View {
         guard daemon.helperVersion != nil else {
             return "Install Helper"
         }
-        return daemon.helperNeedsUpdate ? "Update Helper" : "Reinstall Helper"
+        return daemon.helperNeedsUpdate ? String(localized: "Update Helper") : "Reinstall Helper"
     }
 
     private func temperatureText(_ celsius: Double?) -> String {
