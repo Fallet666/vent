@@ -5,7 +5,10 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/vent-capture.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$ROOT/docs/images" "$ROOT/build/documentation-module-cache" "$WORK/images" "$WORK/VentCapture.app/Contents/MacOS"
 cp "$ROOT"/gui/VentGUI/Sources/VentGUI/*.swift "$WORK/"
-cp "$ROOT/scripts/capture-screenshots.swift" "$WORK/CaptureScreenshots.swift"
+# Keep preview-only access to private view state in the temporary build.
+cat "$ROOT/scripts/capture-screenshots.swift" >> "$WORK/ContentView.swift"
+iconutil -c iconset "$ROOT/gui/VentGUI/Sources/VentGUI/Resources/VentApp.icns" -o "$WORK/Vent.iconset"
+cp "$WORK/Vent.iconset/icon_128x128@2x.png" "$WORK/images/vent.png"
 cat > "$WORK/VentCapture.app/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

@@ -1,20 +1,27 @@
-<h1 align="center">🌀 Vent</h1>
-<h3 align="center">选择一个温度。<br>让 Vent 管理风扇。</h3>
-<p align="center">免费、开源的 Mac 风扇控制工具，就在菜单栏中。</p>
+<p align="center">
+  <img src="docs/images/vent.png" width="104" height="104" alt="">
+</p>
+<h1 align="center">Vent</h1>
+<h3 align="center">选择温度，Vent 自动调节风扇。</h3>
+<p align="center">免费开源的 macOS 风扇控制工具，无需账号或订阅。</p>
 
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20macOS%20%E7%89%88-2563EB?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="下载 Vent"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Free_%26_Open_Source-0D9488?style=for-the-badge&amp;logo=opensourceinitiative&amp;logoColor=white" alt="免费且开源"></a>
+  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20macOS%20%E7%89%88-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="下载 macOS 版"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/github/v/release/Fallet666/vent?style=flat-square&amp;color=7C3AED&amp;label=stable" alt="最新版本"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-64748B?style=flat-square" alt="macOS 13 或更高版本">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0D9488?style=flat-square" alt="MIT 许可证"></a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/temperature-light.png" width="320" alt="目标温度，浅色外观">
+  &nbsp;&nbsp;
+  <img src="docs/images/temperature-dark.png" width="320" alt="目标温度，深色外观">
 </p>
 <p align="center">
-  <a href="#install">开始使用</a> &nbsp; · &nbsp;
-  <a href="docs/images/README.md">截图</a>
+  <em>截图展示了真实的 Vent 界面，读数为示例数据。</em><br>
+  <a href="#install">开始使用</a> &nbsp; · &nbsp; <a href="docs/images/README.md">查看所有截图</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
 </p>
+
 <p align="center">
   <a href="README.md">English</a> &nbsp; · &nbsp;
   <a href="README.ru.md">Русский</a> &nbsp; · &nbsp;
@@ -27,26 +34,9 @@
   <a href="README.ko.md">한국어</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="目标温度，浅色外观">
-  &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="目标温度，深色外观">
-</p>
-
-<table>
-  <tr>
-    <td align="center" width="33%"><strong>🌡️ 你的温度</strong><br><br>设定目标，Vent 会调节风扇。</td>
-    <td align="center" width="33%"><strong>👁️ 可见警告</strong><br><br>无需声音，也能注意到风扇高速运转。</td>
-    <td align="center" width="33%"><strong>💚 所有模式均免费</strong><br><br>无需订阅，无需账户。</td>
-  </tr>
-</table>
-
 ## 🌡️ 你的温度，你来选择。
 
 每次工作负载变化时，你不该都得判断该用多少 RPM。在 **Auto Temp** 中选择一个**目标温度**，Vent 会向该温度调节风扇转速。或者选择内置配置文件，继续手头的工作。
-
-> [!TIP]
-> 温度控制功能已包含在内。**没有付费版、订阅或账户。**Vent 是采用 MIT 许可证的自由软件。
 
 | 你的需求 | 选择项 |
 |---|---|
@@ -62,21 +52,45 @@
 **无需听到风扇声，也能知道它们正在高速运转。**风扇转速较高时，Vent 会在面板中显示可见警告。这对失聪和听力障碍用户，以及佩戴耳机的任何人尤其有用。
 
 <p align="center">
-  <img src="docs/images/noise-dark.png" width="320" alt="Vent 显示橙色文字警告：风扇处于 85% — 可能很响">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/noise-dark.png">
+    <img src="docs/images/noise-light.png" width="320" alt="Vent 显示橙色文字警告：风扇处于 85% — 可能很响">
+  </picture>
 </p>
 
 该警告根据 RPM 估计可能的噪声：当前最高风扇转速达到报告的最高转速的 70% 时就会显示。**它不使用麦克风，也不测量分贝。**
 
 你还可以在 Settings 中启用 **Notify when fans are loud**，并允许 macOS 发送通知。Vent 应用正在运行时，即使面板关闭，读数也会刷新。
 
-## ✨ 小巧应用，实用控制
+## ✨ 从菜单栏控制
 
-- 紧凑的菜单栏面板，支持浅色和深色系统外观。没有 Dock 图标。
-- 实时温度和风扇转速，并基于报告的硬件限制提供 RPM 控制。
-- 内置配置文件，也可保存、重命名和删除自己的配置文件。
-- 摄氏度或华氏度、登录时启动，以及可配置的更新检查。
-- 关闭面板后仍会保留所选模式的本地辅助程序；退出应用后，风扇会恢复由 macOS 的 Auto 控制。
-- 用于脚本和诊断的 `ventctl`。参阅[开发者指南](docs/DEVELOPMENT.md)。
+自由组合显示转速、所选传感器的温度、目标值或当前配置。
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
+    <img src="docs/images/menu-light.png" width="320" alt="菜单栏设置">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+    <img src="docs/images/editor-light.png" width="320" alt="配置编辑器">
+  </picture>
+</p>
+
+- 可以编辑或删除任何配置，包括内置配置。右键点击配置即可编辑。
+- 拖动时可对齐标注的刻度，也可使用方向键以 1 °C 或 50 RPM 为步长精确调节。
+
+<details>
+<summary>分别控制风扇</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-dark.png">
+    <img src="docs/images/manual-light.png" width="320" alt="分别控制风扇">
+  </picture>
+</p>
+</details>
 
 <a id="install"></a>
 
@@ -105,6 +119,8 @@ brew install --cask vent
 > [!IMPORTANT]
 > **关闭面板会保留所选风扇模式；退出 Vent 会让风扇恢复由 macOS 的 Auto 控制。**
 
+进入睡眠前，Vent 会请求 macOS 接管控制。唤醒后，Vent 保持自动模式。
+
 退出前，应用会等待 `ventd` 辅助程序确认 Auto；如果无法确认，Vent 会保持打开并显示错误。Settings 还提供 **Uninstall Helper**，它会让风扇恢复为 Auto 并移除辅助程序。如果不再需要应用，请另行删除它。
 
 ## 🔒 隐私
@@ -114,11 +130,6 @@ brew install --cask vent
 **默认启用自动更新检查**，并会联系 GitHub 获取发行版本信息。下载更新也会使用网络。如果不希望自动检查，请在 Settings 中关闭 **Automatically check for updates**。
 
 ## 💚 帮助 Vent 覆盖更多 Mac
-
-<p align="center">
-  <a href="https://github.com/Fallet666/vent"><img src="https://img.shields.io/badge/Star_Vent-F59E0B?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="在 GitHub 上为 Vent 点星"></a>
-  <a href="https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml"><img src="https://img.shields.io/badge/Share_your_Mac-7C3AED?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="发送兼容性报告"></a>
-</p>
 
 如果 Vent 对你有帮助，请为仓库点星、分享给需要它的人，或发送一份兼容性报告。错误报告、翻译和拉取请求同样有帮助。
 

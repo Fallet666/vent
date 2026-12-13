@@ -1,20 +1,27 @@
-<h1 align="center">🌀 Vent</h1>
-<h3 align="center">Escolha uma temperatura.<br>Deixe o Vent cuidar dos ventiladores.</h3>
-<p align="center">Controle de ventiladores para Mac, gratuito e de código aberto. Bem na barra de menus.</p>
+<p align="center">
+  <img src="docs/images/vent.png" width="104" height="104" alt="">
+</p>
+<h1 align="center">Vent</h1>
+<h3 align="center">Escolha uma temperatura. O Vent ajusta os ventiladores.</h3>
+<p align="center">Controle de ventiladores gratuito e de código aberto para macOS. Sem conta ou assinatura.</p>
 
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Baixar%20para%20macOS-2563EB?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Baixar o Vent"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Free_%26_Open_Source-0D9488?style=for-the-badge&amp;logo=opensourceinitiative&amp;logoColor=white" alt="Gratuito e de código aberto"></a>
+  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Baixar%20para%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Baixar para macOS"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/github/v/release/Fallet666/vent?style=flat-square&amp;color=7C3AED&amp;label=stable" alt="Versão mais recente"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-64748B?style=flat-square" alt="macOS 13 ou posterior">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0D9488?style=flat-square" alt="Licença MIT"></a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/temperature-light.png" width="320" alt="Temperatura alvo, aparência clara">
+  &nbsp;&nbsp;
+  <img src="docs/images/temperature-dark.png" width="320" alt="Temperatura alvo, aparência escura">
 </p>
 <p align="center">
-  <a href="#install">Comece agora</a> &nbsp; · &nbsp;
-  <a href="docs/images/README.md">Capturas de tela</a>
+  <em>As capturas mostram a interface real do Vent com valores de exemplo.</em><br>
+  <a href="#install">Comece agora</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Ver todas as capturas</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
 </p>
+
 <p align="center">
   <a href="README.md">English</a> &nbsp; · &nbsp;
   <a href="README.ru.md">Русский</a> &nbsp; · &nbsp;
@@ -27,26 +34,9 @@
   <a href="README.ko.md">한국어</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Temperatura alvo, aparência clara">
-  &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Temperatura alvo, aparência escura">
-</p>
-
-<table>
-  <tr>
-    <td align="center" width="33%"><strong>🌡️ Sua temperatura</strong><br><br>Escolha um alvo. O Vent ajusta os ventiladores.</td>
-    <td align="center" width="33%"><strong>👁️ Avisos visíveis</strong><br><br>Perceba altas rotações dos ventiladores sem som.</td>
-    <td align="center" width="33%"><strong>💚 Todos os modos são gratuitos</strong><br><br>Sem assinatura. Sem conta.</td>
-  </tr>
-</table>
-
 ## 🌡️ Sua temperatura. Sua escolha.
 
 Você não precisa descobrir qual RPM usar sempre que sua carga de trabalho mudar. Escolha uma **temperatura alvo** em **Auto Temp**, e o Vent ajustará a velocidade dos ventiladores em direção a ela. Ou escolha um perfil integrado e volte ao que estava fazendo.
-
-> [!TIP]
-> O controle de temperatura está incluído. **Não há plano pago, assinatura nem conta.** Vent é software livre sob a licença MIT.
 
 | O que você quer | O que escolher |
 |---|---|
@@ -62,21 +52,45 @@ Uma temperatura alvo é uma meta, não uma garantia: o resultado depende do seu 
 **Você não precisa ouvir os ventiladores para saber que estão trabalhando forte.** O Vent mostra um aviso visível no painel quando as velocidades dos ventiladores estão altas. Isso é especialmente útil para pessoas surdas ou com deficiência auditiva e para quem usa fones de ouvido.
 
 <p align="center">
-  <img src="docs/images/noise-dark.png" width="320" alt="O Vent mostra um aviso em texto laranja: ventiladores a 85% — podem estar barulhentos">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/noise-dark.png">
+    <img src="docs/images/noise-light.png" width="320" alt="O Vent mostra um aviso em texto laranja: ventiladores a 85% — podem estar barulhentos">
+  </picture>
 </p>
 
 O aviso estima o possível ruído a partir do RPM: ele aparece quando a maior velocidade atual de um ventilador atinge 70% da maior velocidade máxima informada. **Ele não usa microfone nem mede decibéis.**
 
 Você também pode ativar **Notify when fans are loud** em Settings e permitir notificações do macOS. Enquanto o aplicativo Vent estiver em execução, as leituras serão atualizadas mesmo com o painel fechado.
 
-## ✨ Aplicativo pequeno, controles úteis
+## ✨ Controle pela barra de menus
 
-- Um painel compacto na barra de menus com aparência clara e escura do sistema. Sem ícone no Dock.
-- Temperatura e velocidades dos ventiladores em tempo real, com controles de RPM baseados nos limites de hardware informados.
-- Perfis integrados, além de salvar, renomear e excluir os seus próprios.
-- Celsius ou Fahrenheit, inicialização ao iniciar sessão e verificações de atualização configuráveis.
-- Um auxiliar local que preserva o modo escolhido ao fechar o painel; ao sair do aplicativo, os ventiladores voltam ao controle Auto do macOS.
-- `ventctl` para scripts e diagnósticos. Consulte o [guia do desenvolvedor](docs/DEVELOPMENT.md).
+Exiba RPM, a temperatura de um sensor selecionado, suas metas ou o perfil ativo em qualquer combinação.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
+    <img src="docs/images/menu-light.png" width="320" alt="Ajustes da barra de menus">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+    <img src="docs/images/editor-light.png" width="320" alt="Editor de perfis">
+  </picture>
+</p>
+
+- Edite ou exclua qualquer perfil, inclusive os integrados. Clique com o botão direito em um perfil para editá-lo.
+- Arraste até as marcações indicadas ou use as setas para ajustes precisos de 1 °C ou 50 RPM.
+
+<details>
+<summary>Controles de ventilador separados</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-dark.png">
+    <img src="docs/images/manual-light.png" width="320" alt="Controles de ventilador separados">
+  </picture>
+</p>
+</details>
 
 <a id="install"></a>
 
@@ -105,6 +119,8 @@ O empacotamento atual usa assinatura ad-hoc, e não notarização com Developer 
 > [!IMPORTANT]
 > **Fechar o painel preserva o modo de ventilador escolhido; sair do Vent devolve os ventiladores ao controle Auto do macOS.**
 
+Antes do repouso, o Vent solicita que o macOS retome o controle. Ao despertar, o Vent permanece no modo Auto.
+
 Antes de sair, o aplicativo espera que o auxiliar `ventd` confirme Auto; se não puder confirmar, o Vent permanece aberto e mostra um erro. Settings também oferece **Uninstall Helper**, que retorna os ventiladores a Auto e remove o auxiliar. Exclua o aplicativo separadamente se não precisar mais dele.
 
 ## 🔒 Privacidade
@@ -114,11 +130,6 @@ Sem conta e sem análises. O controle dos ventiladores acontece localmente por m
 **As verificações automáticas de atualização estão ativadas por padrão** e entram em contato com o GitHub para obter informações de versão. Baixar uma atualização também usa a rede. Desative **Automatically check for updates** em Settings se não quiser verificações automáticas.
 
 ## 💚 Ajude o Vent a chegar a mais Macs
-
-<p align="center">
-  <a href="https://github.com/Fallet666/vent"><img src="https://img.shields.io/badge/Star_Vent-F59E0B?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Dar uma estrela ao Vent no GitHub"></a>
-  <a href="https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml"><img src="https://img.shields.io/badge/Share_your_Mac-7C3AED?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Enviar um relatório de compatibilidade"></a>
-</p>
 
 Se o Vent for útil para você, dê uma estrela ao repositório, compartilhe-o com alguém que precise dele ou envie um relatório de compatibilidade. Relatos de bugs, traduções e pull requests também ajudam.
 

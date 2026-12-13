@@ -1,20 +1,27 @@
-<h1 align="center">🌀 Vent</h1>
-<h3 align="center">Choose a temperature.<br>Let Vent handle the fans.</h3>
-<p align="center">Free, open-source Mac fan control. Right in your menu bar.</p>
+<p align="center">
+  <img src="docs/images/vent.png" width="104" height="104" alt="">
+</p>
+<h1 align="center">Vent</h1>
+<h3 align="center">Choose a temperature. Vent handles the fans.</h3>
+<p align="center">Free, open-source fan control for macOS. No account or subscription.</p>
 
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20macOS-2563EB?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download Vent"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Free_%26_Open_Source-0D9488?style=for-the-badge&amp;logo=opensourceinitiative&amp;logoColor=white" alt="Free and open source"></a>
+  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download for macOS"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/github/v/release/Fallet666/vent?style=flat-square&amp;color=7C3AED&amp;label=stable" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-64748B?style=flat-square" alt="macOS 13 or later">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0D9488?style=flat-square" alt="MIT license"></a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/temperature-light.png" width="320" alt="Target temperature, light appearance">
+  &nbsp;&nbsp;
+  <img src="docs/images/temperature-dark.png" width="320" alt="Target temperature, dark appearance">
 </p>
 <p align="center">
-  <a href="#install">Get started</a> &nbsp; · &nbsp;
-  <a href="docs/images/README.md">Screenshots</a>
+  <em>Captured in Vent with sample readings.</em><br>
+  <a href="#install">Get started</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Explore all screenshots</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
 </p>
+
 <p align="center">
   <a href="README.md"><strong>English</strong></a> &nbsp; · &nbsp;
   <a href="README.ru.md">Русский</a> &nbsp; · &nbsp;
@@ -27,26 +34,9 @@
   <a href="README.ko.md">한국어</a>
 </p>
 
-<p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Target temperature, light appearance">
-  &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Target temperature, dark appearance">
-</p>
+## 🌡️ Choose how your Mac cools down
 
-<table>
-  <tr>
-    <td align="center" width="33%"><strong>🌡️ Your temperature</strong><br><br>Pick a target. Vent adjusts the fans.</td>
-    <td align="center" width="33%"><strong>👁️ Visible warnings</strong><br><br>Notice high fan speeds without sound.</td>
-    <td align="center" width="33%"><strong>💚 Every mode is free</strong><br><br>No subscription. No account.</td>
-  </tr>
-</table>
-
-## 🌡️ Your temperature. Your choice.
-
-You shouldn't have to figure out which RPM to use every time your workload changes. Pick a **target temperature** in **Auto Temp**, and Vent adjusts fan speed toward it. Or choose a built-in profile and get back to what you were doing.
-
-> [!TIP]
-> Temperature control is included. **No paid tier, subscription, or account.** Vent is free software under the MIT license.
+Try **Gaming** for a 55 °C target or **Quiet** for 70 °C. Both use **Auto Temp**, so fan speed adapts as your workload changes.
 
 | What you want | What to choose |
 |---|---|
@@ -55,28 +45,52 @@ You shouldn't have to figure out which RPM to use every time your workload chang
 | Set exact RPM yourself | **Manual RPM**, together or per fan |
 | Switch quickly between saved setups | **Quiet**, **Normal**, **Gaming**, **Lap**, or your own profile |
 
-A temperature target is a goal, not a guarantee: the result depends on your Mac, workload, and surroundings. Vent uses available sensor readings; the displayed temperature is not a measurement of the case or your skin.
+Your Mac may run warmer than the target under load. Vent shows internal sensor readings. The surface of your Mac can feel cooler or warmer.
 
 ## 👁️ See when the fans may be loud
 
-**You don't have to hear the fans to know they're running hard.** Vent shows a visible warning in its panel when fan speeds are high. This is especially useful for deaf and hard-of-hearing users, and anyone wearing headphones.
+**An orange message shows how fast the fans are spinning.** Deaf and hard-of-hearing users and anyone wearing headphones can see at a glance when their Mac might sound loud.
 
 <p align="center">
-  <img src="docs/images/noise-dark.png" width="320" alt="Vent shows an orange text warning: Fans at 85% — may be loud">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/noise-dark.png">
+    <img src="docs/images/noise-light.png" width="320" alt="Vent shows an orange text warning: Fans at 85% — may be loud">
+  </picture>
 </p>
 
-The warning estimates possible noise from RPM: it appears when the highest current fan speed reaches 70% of the highest reported maximum speed. **It does not use a microphone or measure decibels.**
+Vent shows the warning when the fastest fan reaches 70% of the highest maximum RPM reported by your Mac. **Vent never uses the microphone.** The alert estimates noise from fan speed.
 
 Enable **Notify when fans are loud** in Settings and allow macOS notifications. Vent checks fan speeds while the app is running, including when its panel is closed. It sends one notification per loud episode, with a small margin to avoid repeated alerts near the threshold.
 
-## ✨ Small app, useful controls
+## ✨ Customize the menu bar and profiles
 
-- A compact menu-bar panel with light and dark system appearance. No Dock icon.
-- Live temperature and fan speeds, with RPM controls based on reported hardware limits.
-- Built-in profiles, plus save, rename, and delete your own.
-- Celsius or Fahrenheit, launch at login, and configurable update checks.
-- Closing the panel keeps your chosen mode running; quitting Vent returns control to macOS.
-- `ventctl` for scripts and diagnostics. See the [developer guide](docs/DEVELOPMENT.md).
+Show fan speed, the temperature of a specific sensor, your targets or your active profile. Mix and match what you want to see.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
+    <img src="docs/images/menu-light.png" width="320" alt="Menu bar settings">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+    <img src="docs/images/editor-light.png" width="320" alt="Profile editor">
+  </picture>
+</p>
+
+- Right-click a profile to edit or delete it. Even the built-in profiles are yours to change.
+- Drag to snap to a tick. For finer control, use the arrow keys to adjust by 1 °C or 50 RPM.
+
+<details>
+<summary>Individual fan controls</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-dark.png">
+    <img src="docs/images/manual-light.png" width="320" alt="Individual fan controls">
+  </picture>
+</p>
+</details>
 
 <a id="install"></a>
 
@@ -96,7 +110,7 @@ brew install --cask vent
 3. Follow setup to install the helper. macOS asks for an administrator password because changing fan speeds requires elevated privileges.
 4. Choose **Auto Temp**, then your target temperature — or pick a profile.
 
-The current packaging uses ad-hoc signing rather than Developer ID notarization, so macOS may block the downloaded app. Review the source and release before deciding whether to allow it in your macOS security settings.
+Vent is ad-hoc signed and has not been notarized by Apple. macOS may block the download from opening. Review the source and release before deciding whether to allow it in your macOS security settings.
 
 **Requires macOS 13+ and a Mac with controllable fans.** The project includes Intel and Apple Silicon support, but sensor availability and fan control vary by model. A fanless MacBook Air has no fan to control. Please [report compatibility](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml) rather than assuming every model is supported.
 
@@ -104,6 +118,8 @@ The current packaging uses ad-hoc signing rather than Developer ID notarization,
 
 > [!IMPORTANT]
 > **Quitting Vent returns fans to Auto.** Closing the panel keeps your selected settings running.
+
+Before sleep, Vent asks macOS to take back control. Vent stays in **Auto** after wake.
 
 Vent waits for the helper to confirm automatic control before exiting. If it cannot confirm the change, it stays open and shows an error. You can also select **Auto** at any time. Settings offers **Uninstall Helper**, which returns fans to Auto and removes the helper. Delete the app separately if you no longer need it.
 
@@ -117,11 +133,6 @@ No account or analytics. Fan control happens locally through a Unix socket betwe
 
 ## 💚 Help Vent reach more Macs
 
-<p align="center">
-  <a href="https://github.com/Fallet666/vent"><img src="https://img.shields.io/badge/Star_Vent-F59E0B?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="Star Vent on GitHub"></a>
-  <a href="https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml"><img src="https://img.shields.io/badge/Share_your_Mac-7C3AED?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Send a compatibility report"></a>
-</p>
-
 If Vent is useful to you, give the repository a star, share it with someone who needs it, or send a compatibility report. Bug reports, translations, and pull requests help too.
 
 When reporting a hardware issue, include your Mac model, macOS version, what you expected, and the output of:
@@ -134,7 +145,7 @@ ventctl daemon status
 
 ## 🛠️ Build and contribute
 
-Build instructions, CLI examples, and architecture: [developer guide](docs/DEVELOPMENT.md).
+See the [developer guide](docs/DEVELOPMENT.md) for build instructions, CLI examples and architecture.
 
 ## License
 

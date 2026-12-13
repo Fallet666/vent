@@ -1,20 +1,27 @@
-<h1 align="center">🌀 Vent</h1>
-<h3 align="center">온도를 선택하세요.<br>팬은 Vent에 맡기세요.</h3>
-<p align="center">메뉴 막대에서 바로 쓰는 무료 오픈 소스 Mac 팬 제어 도구입니다.</p>
+<p align="center">
+  <img src="docs/images/vent.png" width="104" height="104" alt="">
+</p>
+<h1 align="center">Vent</h1>
+<h3 align="center">온도를 선택하면 Vent가 팬을 조절합니다.</h3>
+<p align="center">무료 오픈 소스 macOS 팬 제어 앱. 계정이나 구독이 필요 없습니다.</p>
 
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/macOS%EC%9A%A9%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-2563EB?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Vent 다운로드"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Free_%26_Open_Source-0D9488?style=for-the-badge&amp;logo=opensourceinitiative&amp;logoColor=white" alt="무료 및 오픈 소스"></a>
+  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/macOS%EC%9A%A9%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS용 다운로드"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/github/v/release/Fallet666/vent?style=flat-square&amp;color=7C3AED&amp;label=stable" alt="최신 릴리스"></a>
-  <img src="https://img.shields.io/badge/macOS-13%2B-64748B?style=flat-square" alt="macOS 13 이상">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-0D9488?style=flat-square" alt="MIT 라이선스"></a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/temperature-light.png" width="320" alt="목표 온도, 밝은 외관">
+  &nbsp;&nbsp;
+  <img src="docs/images/temperature-dark.png" width="320" alt="목표 온도, 어두운 외관">
 </p>
 <p align="center">
-  <a href="#install">시작하기</a> &nbsp; · &nbsp;
-  <a href="docs/images/README.md">스크린샷</a>
+  <em>스크린샷은 실제 Vent 화면에 예시 측정값을 표시한 것입니다.</em><br>
+  <a href="#install">시작하기</a> &nbsp; · &nbsp; <a href="docs/images/README.md">모든 스크린샷 보기</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
 </p>
+
 <p align="center">
   <a href="README.md">English</a> &nbsp; · &nbsp;
   <a href="README.ru.md">Русский</a> &nbsp; · &nbsp;
@@ -27,26 +34,9 @@
   <a href="README.ko.md"><strong>한국어</strong></a>
 </p>
 
-<p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="목표 온도, 밝은 외관">
-  &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="목표 온도, 어두운 외관">
-</p>
-
-<table>
-  <tr>
-    <td align="center" width="33%"><strong>🌡️ 나만의 온도</strong><br><br>목표를 고르면 Vent가 팬을 조절합니다.</td>
-    <td align="center" width="33%"><strong>👁️ 눈에 보이는 경고</strong><br><br>소리 없이도 팬이 빠르게 도는 것을 알 수 있습니다.</td>
-    <td align="center" width="33%"><strong>💚 모든 모드가 무료</strong><br><br>구독도 계정도 필요 없습니다.</td>
-  </tr>
-</table>
-
 ## 🌡️ 내 온도, 내 선택.
 
 작업 부하가 바뀔 때마다 어떤 RPM을 써야 할지 알아낼 필요가 없습니다. **Auto Temp**에서 **목표 온도**를 선택하면 Vent가 그 온도를 향해 팬 속도를 조절합니다. 또는 내장 프로필을 골라 하던 일로 돌아가세요.
-
-> [!TIP]
-> 온도 제어 기능이 포함되어 있습니다. **유료 등급, 구독, 계정이 없습니다.** Vent는 MIT 라이선스의 자유 소프트웨어입니다.
 
 | 원하는 것 | 선택할 항목 |
 |---|---|
@@ -62,21 +52,45 @@
 **팬 소리를 듣지 못해도 팬이 세게 돌고 있음을 알 수 있습니다.** 팬 속도가 높으면 Vent가 패널에 시각적 경고를 표시합니다. 이는 청각 장애인 및 난청 사용자, 그리고 헤드폰을 착용한 모든 사람에게 특히 유용합니다.
 
 <p align="center">
-  <img src="docs/images/noise-dark.png" width="320" alt="Vent가 주황색 텍스트 경고를 표시합니다: 팬 속도 85% — 소음이 클 수 있습니다">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/noise-dark.png">
+    <img src="docs/images/noise-light.png" width="320" alt="Vent가 주황색 텍스트 경고를 표시합니다: 팬 속도 85% — 소음이 클 수 있습니다">
+  </picture>
 </p>
 
 이 경고는 RPM으로 가능한 소음을 추정합니다. 현재 가장 높은 팬 속도가 보고된 최고 속도의 70%에 도달하면 나타납니다. **마이크를 사용하거나 데시벨을 측정하지 않습니다.**
 
 Settings에서 **Notify when fans are loud**를 활성화하고 macOS 알림을 허용할 수도 있습니다. Vent 앱이 실행 중인 동안에는 패널이 닫혀 있어도 값이 새로 고쳐집니다.
 
-## ✨ 작은 앱, 유용한 제어
+## ✨ 메뉴 막대에서 제어
 
-- 밝고 어두운 시스템 외관을 지원하는 간결한 메뉴 막대 패널. Dock 아이콘이 없습니다.
-- 실시간 온도와 팬 속도, 그리고 보고된 하드웨어 한도에 기반한 RPM 제어.
-- 내장 프로필과 함께, 나만의 프로필 저장, 이름 변경, 삭제.
-- 섭씨 또는 화씨, 로그인 시 실행, 구성 가능한 업데이트 확인.
-- 패널을 닫아도 선택한 모드를 유지하는 로컬 헬퍼. 앱을 종료하면 팬은 macOS의 Auto 제어로 돌아갑니다.
-- 스크립트 및 진단용 `ventctl`. [개발자 가이드](docs/DEVELOPMENT.md)를 참조하세요.
+팬 회전 속도, 선택한 센서의 온도, 목표값, 사용 중인 프로필을 원하는 조합으로 표시할 수 있습니다.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/menu-dark.png">
+    <img src="docs/images/menu-light.png" width="320" alt="메뉴 막대 설정">
+  </picture>
+  &nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/editor-dark.png">
+    <img src="docs/images/editor-light.png" width="320" alt="프로필 편집기">
+  </picture>
+</p>
+
+- 기본 제공 프로필을 포함해 모든 프로필을 편집하거나 삭제할 수 있습니다. 편집하려면 프로필을 마우스 오른쪽 버튼으로 클릭하세요.
+- 드래그하여 표시된 눈금에 맞추거나 화살표 키로 1 °C 또는 50 RPM씩 정밀하게 조절하세요.
+
+<details>
+<summary>팬별 제어</summary>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/manual-dark.png">
+    <img src="docs/images/manual-light.png" width="320" alt="팬별 제어">
+  </picture>
+</p>
+</details>
 
 <a id="install"></a>
 
@@ -105,6 +119,8 @@ brew install --cask vent
 > [!IMPORTANT]
 > **패널을 닫아도 선택한 팬 모드는 유지됩니다. Vent를 종료하면 팬은 macOS의 Auto 제어로 돌아갑니다.**
 
+잠자기 전에 Vent가 macOS에 제어권을 넘기도록 요청합니다. 깨어난 후에도 Vent는 자동 모드를 유지합니다.
+
 앱은 종료하기 전에 `ventd` 헬퍼가 Auto를 확인했다는 응답을 기다립니다. 확인할 수 없으면 Vent는 열린 상태로 남아 오류를 표시합니다. Settings에는 팬을 Auto로 되돌리고 헬퍼를 제거하는 **Uninstall Helper**도 있습니다. 더 이상 필요하지 않다면 앱은 별도로 삭제하세요.
 
 ## 🔒 개인정보 보호
@@ -114,11 +130,6 @@ brew install --cask vent
 **자동 업데이트 확인은 기본으로 활성화되어 있으며**, 릴리스 정보를 위해 GitHub에 연결합니다. 업데이트 다운로드도 네트워크를 사용합니다. 자동 확인을 원하지 않으면 Settings에서 **Automatically check for updates**를 끄세요.
 
 ## 💚 Vent를 더 많은 Mac에 알리기
-
-<p align="center">
-  <a href="https://github.com/Fallet666/vent"><img src="https://img.shields.io/badge/Star_Vent-F59E0B?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub에서 Vent에 별표 주기"></a>
-  <a href="https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml"><img src="https://img.shields.io/badge/Share_your_Mac-7C3AED?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="호환성 보고서 보내기"></a>
-</p>
 
 Vent가 유용했다면 저장소에 별표를 주고, 필요한 사람과 공유하거나 호환성 보고서를 보내 주세요. 버그 보고, 번역, 풀 리퀘스트도 도움이 됩니다.
 
