@@ -9,7 +9,7 @@
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/F%C3%BCr%20macOS%20laden-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Für macOS laden"></a>
 </p>
 <p align="center">
-  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="#install">Macs mit Lüftern</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -96,6 +96,10 @@ Zeige Drehzahl, Temperatur eines ausgewählten Sensors, Zielwerte oder aktives P
 
 ## 🚀 Loslegen
 
+**Erfordert macOS 13+ und einen Mac mit steuerbaren Lüftern.** Das Projekt unterstützt Intel und Apple Silicon, aber Sensorverfügbarkeit und Lüftersteuerung unterscheiden sich je nach Modell. MacBook Air-Modelle mit Apple-Chip haben keine Lüfter.
+
+**Apple-Menü → Über diesen Mac** · [Berichte, wie Vent auf deinem Mac läuft](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)
+
 ### Homebrew
 
 ```sh
@@ -110,8 +114,6 @@ brew install --cask fallet666/tap/vent
 4. Wähle **Auto Temp** und dann deine Zieltemperatur – oder ein Profil.
 
 Die aktuelle Paketierung nutzt eine Ad-hoc-Signatur statt einer Developer-ID-Notarisierung; daher kann macOS die heruntergeladene App blockieren. Prüfe den Quellcode und die Version, bevor du entscheidest, ob du sie in den macOS-Sicherheitseinstellungen erlauben möchtest.
-
-**Erfordert macOS 13+ und einen Mac mit steuerbaren Lüftern.** Das Projekt unterstützt Intel und Apple Silicon, aber Sensorverfügbarkeit und Lüftersteuerung unterscheiden sich je nach Modell. Ein lüfterloses MacBook Air hat keinen Lüfter zur Steuerung. Bitte [melde die Kompatibilität](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml), statt davon auszugehen, dass jedes Modell unterstützt wird.
 
 ## ↩️ Zurück zur macOS-Steuerung
 

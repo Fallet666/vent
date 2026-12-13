@@ -9,7 +9,7 @@
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/macOS%EC%9A%A9%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS용 다운로드"></a>
 </p>
 <p align="center">
-  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="#install">팬이 있는 Mac</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -96,6 +96,10 @@ Settings에서 **Notify when fans are loud**를 활성화하고 macOS 알림을 
 
 ## 🚀 시작하기
 
+**macOS 13+ 및 제어 가능한 팬이 있는 Mac이 필요합니다.** 이 프로젝트는 Intel과 Apple Silicon을 지원하지만, 센서 가용성과 팬 제어는 모델별로 다릅니다. Apple Silicon이 탑재된 MacBook Air에는 팬이 없습니다.
+
+**Apple 메뉴 → 이 Mac에 관하여** · [내 Mac에서 Vent가 어떻게 작동하는지 알려 주세요](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)
+
 ### Homebrew
 
 ```sh
@@ -110,8 +114,6 @@ brew install --cask fallet666/tap/vent
 4. **Auto Temp**를 선택한 다음 목표 온도를 고르거나, 프로필을 선택합니다.
 
 현재 패키징은 Developer ID 공증이 아닌 임시 서명을 사용하므로, macOS가 다운로드한 앱을 차단할 수 있습니다. macOS 보안 설정에서 허용할지 결정하기 전에 소스와 릴리스를 검토하세요.
-
-**macOS 13+ 및 제어 가능한 팬이 있는 Mac이 필요합니다.** 이 프로젝트는 Intel과 Apple Silicon을 지원하지만, 센서 가용성과 팬 제어는 모델별로 다릅니다. 팬이 없는 MacBook Air에는 제어할 팬도 없습니다. 모든 모델이 지원된다고 가정하지 말고 [호환성을 보고](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)해 주세요.
 
 ## ↩️ macOS 제어로 돌아가기
 

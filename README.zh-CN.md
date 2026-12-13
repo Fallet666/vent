@@ -9,7 +9,7 @@
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20macOS%20%E7%89%88-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="下载 macOS 版"></a>
 </p>
 <p align="center">
-  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="#install">配有风扇的 Mac</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -96,6 +96,10 @@
 
 ## 🚀 开始使用
 
+**需要 macOS 13+ 和一台带有可控制风扇的 Mac。**项目支持 Intel 和 Apple Silicon，但传感器可用性和风扇控制因机型而异。搭载 Apple 芯片的 MacBook Air 没有风扇。
+
+**苹果菜单 → 关于本机** · [反馈 Vent 在你的 Mac 上的运行情况](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)
+
 ### Homebrew
 
 ```sh
@@ -110,8 +114,6 @@ brew install --cask fallet666/tap/vent
 4. 选择 **Auto Temp**，再选择目标温度；或者选择一个配置文件。
 
 当前打包使用的是临时签名，而非 Developer ID 公证，因此 macOS 可能会阻止下载的应用。请在决定是否允许其通过 macOS 安全设置运行之前，审查源代码和发行版本。
-
-**需要 macOS 13+ 和一台带有可控制风扇的 Mac。**项目支持 Intel 和 Apple Silicon，但传感器可用性和风扇控制因机型而异。无风扇的 MacBook Air 没有可控制的风扇。请[报告兼容性](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)，不要假定每个机型都受支持。
 
 ## ↩️ 恢复由 macOS 控制
 

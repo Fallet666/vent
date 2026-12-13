@@ -9,7 +9,7 @@
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D0%B4%D0%BB%D1%8F%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Скачать для macOS"></a>
 </p>
 <p align="center">
-  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="#install">Mac с вентиляторами</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -96,6 +96,10 @@
 
 ## 🚀 Установка
 
+Нужны **macOS 13+ и Mac с управляемыми вентиляторами**. В проекте есть поддержка Intel и Apple Silicon, но доступные датчики и управление зависят от модели. В MacBook Air с чипом Apple вентиляторов нет.
+
+**Меню Apple → Об этом Mac** · [Рассказать, как Vent работает на вашем Mac](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)
+
 ### Homebrew
 
 ```sh
@@ -110,8 +114,6 @@ brew install --cask fallet666/tap/vent
 4. Выберите **Auto Temp** и температуру либо готовый профиль.
 
 У Vent локальная подпись (ad hoc). Приложение не проходило нотариализацию Apple, поэтому macOS может заблокировать первый запуск. Прежде чем разрешать запуск в настройках безопасности macOS, проверьте источник загрузки и релиз.
-
-Нужны **macOS 13+ и Mac с управляемыми вентиляторами**. В проекте есть поддержка Intel и Apple Silicon, но доступные датчики и управление зависят от модели. На MacBook Air без вентиляторов регулировать нечего. Для проверки конкретной модели пригодится [отчёт о совместимости](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml).
 
 ## ↩️ Как вернуть управление macOS
 

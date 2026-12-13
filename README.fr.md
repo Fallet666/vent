@@ -9,7 +9,7 @@
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Télécharger pour macOS"></a>
 </p>
 <p align="center">
-  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="#install">Mac avec ventilateurs</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -96,6 +96,10 @@ Affichez la vitesse, la température d’un capteur choisi, vos valeurs cibles o
 
 ## 🚀 Commencer
 
+**Nécessite macOS 13+ et un Mac avec des ventilateurs contrôlables.** Le projet prend en charge Intel et Apple Silicon, mais la disponibilité des capteurs et le contrôle des ventilateurs varient selon les modèles. Les MacBook Air à puce Apple sont dépourvus de ventilateur.
+
+**Menu Pomme → À propos de ce Mac** · [Indiquez comment Vent fonctionne sur votre Mac](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)
+
 ### Homebrew
 
 ```sh
@@ -110,8 +114,6 @@ brew install --cask fallet666/tap/vent
 4. Choisissez **Auto Temp**, puis votre température cible — ou choisissez un profil.
 
 Le packaging actuel utilise une signature ad hoc plutôt qu’une notarisation Developer ID ; macOS peut donc bloquer l’app téléchargée. Examinez le code source et la version avant de décider de l’autoriser dans les réglages de sécurité macOS.
-
-**Nécessite macOS 13+ et un Mac avec des ventilateurs contrôlables.** Le projet prend en charge Intel et Apple Silicon, mais la disponibilité des capteurs et le contrôle des ventilateurs varient selon les modèles. Un MacBook Air sans ventilateur n’a pas de ventilateur à contrôler. Veuillez [signaler la compatibilité](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml) plutôt que de supposer que tous les modèles sont pris en charge.
 
 ## ↩️ Revenir au contrôle de macOS
 

@@ -9,7 +9,7 @@
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download for macOS"></a>
 </p>
 <p align="center">
-  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
+  macOS 13+ &nbsp; · &nbsp; Apple Silicon &amp; Intel &nbsp; · &nbsp; <a href="#install">Macs with fans</a> &nbsp; · &nbsp; <a href="LICENSE">MIT</a>
 </p>
 
 <p align="center">
@@ -96,6 +96,10 @@ Show fan speed, the temperature of a specific sensor, your targets or your activ
 
 ## 🚀 Get started
 
+**Requires macOS 13+ and a Mac with controllable fans.** The project includes Intel and Apple Silicon support, but sensor availability and fan control vary by model. MacBook Air models with Apple silicon have no fans.
+
+**Apple menu → About This Mac** · [Report how Vent works on your Mac](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml)
+
 ### Homebrew
 
 ```sh
@@ -110,8 +114,6 @@ brew install --cask fallet666/tap/vent
 4. Choose **Auto Temp**, then your target temperature — or pick a profile.
 
 Vent is ad-hoc signed and has not been notarized by Apple. macOS may block the download from opening. Review the source and release before deciding whether to allow it in your macOS security settings.
-
-**Requires macOS 13+ and a Mac with controllable fans.** The project includes Intel and Apple Silicon support, but sensor availability and fan control vary by model. A fanless MacBook Air has no fan to control. Please [report compatibility](https://github.com/Fallet666/vent/issues/new?template=compatibility_report.yml) rather than assuming every model is supported.
 
 ## ↩️ Returning to macOS control
 
