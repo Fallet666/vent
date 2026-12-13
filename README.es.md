@@ -109,11 +109,15 @@ brew install --cask fallet666/tap/vent
 ### Descargar
 
 1. Descarga el DMG de [la última versión](https://github.com/Fallet666/vent/releases/latest).
-2. Arrastra **Vent** a **Applications** y ábrelo.
-3. Sigue la configuración para instalar el helper. macOS pide una contraseña de administrador porque cambiar las velocidades de los ventiladores requiere privilegios elevados.
-4. Elige **Auto Temp** y, después, la temperatura objetivo, o selecciona un perfil.
+2. Arrastra **Vent** a **Aplicaciones**.
+
+### Primer inicio
 
 El empaquetado actual usa firma ad hoc en lugar de notarización de Developer ID, por lo que macOS podría bloquear la app descargada. Revisa el código fuente y la versión antes de decidir si permites su uso en la configuración de seguridad de macOS.
+
+1. Abre **Vent** desde **Aplicaciones**. Haz clic en su icono en la barra de menús, en la parte superior de la pantalla. Vent no aparece en el Dock.
+2. En la última pantalla de configuración, haz clic en **Instalar Helper**. macOS te pedirá una contraseña de administrador para que el asistente pueda controlar los ventiladores.
+3. Elige **Auto Temp** y, después, la temperatura objetivo, o selecciona un perfil.
 
 ## ↩️ Volver al control de macOS
 
