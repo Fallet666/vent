@@ -129,6 +129,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
               let buttonWindow = button.window,
               let screen = buttonWindow.screen ?? NSScreen.main else { return }
         daemon.isPanelVisible = true
+        daemon.checkLegacyHelper()
         daemon.refresh()
 
         let panel = panel ?? makePanel()
@@ -276,6 +277,21 @@ final class VentDaemonManager: ObservableObject {
 
     @Published var fans: [FanState] = []
     @Published var daemonOnline = false
+    @Published var legacyHelperLoaded = false
+    private var checkingLegacyHelper = false
+
+    func checkLegacyHelper() {
+        guard !checkingLegacyHelper else { return }
+        checkingLegacyHelper = true
+        Task {
+            let loaded = await Task.detached(priority: .utility) {
+                VentInstaller.legacyHelperLoaded()
+            }.value
+            if legacyHelperLoaded != loaded { legacyHelperLoaded = loaded }
+            checkingLegacyHelper = false
+        }
+    }
+
     @Published var statusMessage = String(localized: "Connecting...")
     @Published var averageTemperature: Double?
     @Published private(set) var sensorTemperatures: [VentDaemonTemperature] = []
@@ -949,6 +965,27 @@ struct InstallResult {
 }
 
 enum VentInstaller {
+    // Pre-rename Fan Control has a separate launchd job. Never contact its socket.
+    static func legacyHelperLoaded() -> Bool {
+        guard FileManager.default.fileExists(atPath: "/Library/LaunchDaemons/com.fanctl.daemon.plist") else { return false }
+        let query = Process()
+        query.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        query.arguments = ["print", "system/com.fanctl.daemon"]
+        let output = Pipe()
+        query.standardOutput = output
+        query.standardError = FileHandle.nullDevice
+        do { try query.run() } catch { return false }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        query.waitUntilExit()
+        return query.terminationStatus == 0 && matchesLegacyHelper(String(decoding: data, as: UTF8.self))
+    }
+
+    static func matchesLegacyHelper(_ description: String) -> Bool {
+        let lines = description.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        return lines.contains("program = /usr/local/bin/fanctld") &&
+            lines.contains("path = /Library/LaunchDaemons/com.fanctl.daemon.plist")
+    }
+
     static func installOrUpdateDaemon() -> InstallResult {
         guard let ventdPath = bundledOrDevelopmentBinary(named: "ventd"),
               let ventctlPath = bundledOrDevelopmentBinary(named: "ventctl") else {

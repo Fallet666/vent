@@ -109,3 +109,5 @@
 
 "General" = "Général";
 "Edit Profile" = "Modifier le profil";
+"Old Fan Control helper is loaded" = "Ancien service Fan Control chargé";
+"Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon." = "La mise à jour de Vent ne supprime pas fanctld. Par sécurité, choisissez Auto puis Uninstall Helper dans l’application Fan Control d’origine. Si vous ne l’avez plus, demandez à l’administrateur du Mac de désactiver com.fanctl.daemon.";

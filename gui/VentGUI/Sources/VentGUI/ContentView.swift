@@ -13,6 +13,7 @@ struct ContentView: View {
     @AppStorage(MenuBarMetric.sensorKey) private var menuBarSensor = ""
     @AppStorage(MenuBarMetric.preferenceKey) private var menuBarMask = MenuBarMetric.icon.rawValue
     @State private var confirmsUpdate = false
+    @State private var showsLegacyHelp = false
     @State private var launchAtLoginError: String?
     @State private var showsSettings = false
     @State private var settingsSection = SettingsSection.general
@@ -76,6 +77,21 @@ struct ContentView: View {
             let chromeHeight = panelHeight - viewport.size.height
             ScrollView {
                 VStack(spacing: 7) {
+                    if daemon.legacyHelperLoaded {
+                        Button { showsLegacyHelp = true } label: {
+                            Label("Old Fan Control helper is loaded", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.orange)
+                                .multilineTextAlignment(.center)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .buttonStyle(.plain)
+                        .alert("Old Fan Control helper is loaded", isPresented: $showsLegacyHelp) {
+                            Button("OK", role: .cancel) {}
+                        } message: {
+                            Text("Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon.")
+                        }
+                    }
                     if settingsVisible {
                         settingsView
                     } else if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
