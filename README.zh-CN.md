@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">选择温度，Vent 自动调节风扇。</h3>
-<p align="center">免费开源的 macOS 风扇控制工具，无需账号或订阅。</p>
+<h3 align="center">选个配置或设定温度，剩下的交给 Vent。</h3>
+<p align="center">免费开源的 macOS 风扇控制工具。<br><strong>可免费保存自己的配置，无需注册，无需订阅。</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%20macOS%20%E7%89%88-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="下载 macOS 版"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="目标温度，浅色外观">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · 目标温度，浅色外观">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="目标温度，深色外观">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · 目标温度，深色外观">
 </p>
 <p align="center">
   <em>截图展示了真实的 Vent 界面，读数为示例数据。</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ 你的温度，你来选择。
 
-每次工作负载变化时，你不该都得判断该用多少 RPM。在 **Auto Temp** 中选择一个**目标温度**，Vent 会向该温度调节风扇转速。或者选择内置配置文件，继续手头的工作。
+**Gaming** 的目标温度是 55 °C，**Quiet** 是 70 °C。想取个中间值？选择 **Auto Temp**，设为 **60 °C**，再点击 **+** 给配置命名。Vent 会根据负载自动调节风扇转速。
 
 | 你的需求 | 选择项 |
 |---|---|
@@ -99,8 +99,7 @@
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### 下载

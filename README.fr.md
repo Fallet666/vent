@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">Choisissez une température. Vent ajuste les ventilateurs.</h3>
-<p align="center">Contrôle des ventilateurs gratuit et open source pour macOS. Sans compte ni abonnement.</p>
+<h3 align="center">Choisissez un profil ou une température. Vent règle les ventilateurs.</h3>
+<p align="center">Contrôle des ventilateurs gratuit et open source pour macOS.<br><strong>Profils personnalisés inclus. Sans compte ni abonnement.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/T%C3%A9l%C3%A9charger%20pour%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Télécharger pour macOS"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Température cible, apparence claire">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Température cible, apparence claire">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Température cible, apparence sombre">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Température cible, apparence sombre">
 </p>
 <p align="center">
   <em>Les captures montrent l’interface réelle de Vent avec des valeurs d’exemple.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ Votre température. Votre choix.
 
-Vous ne devriez pas avoir à déterminer les RPM à utiliser chaque fois que votre charge de travail change. Choisissez une **température cible** dans **Auto Temp**, et Vent ajuste la vitesse des ventilateurs vers celle-ci. Vous pouvez aussi choisir un profil intégré et reprendre ce que vous faisiez.
+**Gaming** vise 55 °C et **Quiet** 70 °C. Pour une valeur intermédiaire, choisissez **Auto Temp**, réglez la cible sur **60 °C**, puis cliquez sur **+** et nommez votre profil. Vent adapte la vitesse des ventilateurs à la charge du Mac.
 
 | Ce que vous voulez | À choisir |
 |---|---|
@@ -99,8 +99,7 @@ Affichez la vitesse, la température d’un capteur choisi, vos valeurs cibles o
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### Télécharger

@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">Escolha uma temperatura. O Vent ajusta os ventiladores.</h3>
-<p align="center">Controle de ventiladores gratuito e de código aberto para macOS. Sem conta ou assinatura.</p>
+<h3 align="center">Escolha um perfil ou uma temperatura. O Vent ajusta as ventoinhas.</h3>
+<p align="center">Controle de ventoinhas grátis e de código aberto para macOS.<br><strong>Perfis personalizados incluídos. Sem cadastro nem assinatura.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Baixar%20para%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Baixar para macOS"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Temperatura alvo, aparência clara">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Temperatura alvo, aparência clara">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Temperatura alvo, aparência escura">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Temperatura alvo, aparência escura">
 </p>
 <p align="center">
   <em>As capturas mostram a interface real do Vent com valores de exemplo.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ Sua temperatura. Sua escolha.
 
-Você não precisa descobrir qual RPM usar sempre que sua carga de trabalho mudar. Escolha uma **temperatura alvo** em **Auto Temp**, e o Vent ajustará a velocidade dos ventiladores em direção a ela. Ou escolha um perfil integrado e volte ao que estava fazendo.
+A meta do perfil **Gaming** é 55 °C e a do **Quiet** é 70 °C. Quer um meio-termo? Escolha **Auto Temp**, defina **60 °C**, clique em **+** e dê um nome ao perfil. O Vent ajusta a rotação conforme a carga do Mac.
 
 | O que você quer | O que escolher |
 |---|---|
@@ -99,8 +99,7 @@ Exiba RPM, a temperatura de um sensor selecionado, suas metas ou o perfil ativo 
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### Baixar

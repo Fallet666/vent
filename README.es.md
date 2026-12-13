@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">Elige una temperatura. Vent ajusta los ventiladores.</h3>
-<p align="center">Control de ventiladores gratuito y de código abierto para macOS. Sin cuenta ni suscripción.</p>
+<h3 align="center">Elige un perfil o una temperatura. Vent ajusta los ventiladores.</h3>
+<p align="center">Control de ventiladores gratuito y de código abierto para macOS.<br><strong>Perfiles personalizados incluidos. Sin cuenta ni suscripción.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Descargar%20para%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Descargar para macOS"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Temperatura objetivo, aspecto claro">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Temperatura objetivo, aspecto claro">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Temperatura objetivo, aspecto oscuro">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Temperatura objetivo, aspecto oscuro">
 </p>
 <p align="center">
   <em>Las capturas muestran la interfaz real de Vent con valores de ejemplo.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ Tu temperatura. Tu elección.
 
-No deberías tener que averiguar qué RPM usar cada vez que cambia tu carga de trabajo. Elige una **temperatura objetivo** en **Auto Temp**, y Vent ajustará la velocidad de los ventiladores hacia ella. También puedes elegir un perfil integrado y volver a lo que estabas haciendo.
+**Gaming** apunta a 55 °C y **Quiet** a 70 °C. ¿Prefieres un punto intermedio? Elige **Auto Temp**, fija **60 °C**, pulsa **+** y ponle nombre al perfil. Vent ajusta las revoluciones según la carga del Mac.
 
 | Lo que quieres | Qué elegir |
 |---|---|
@@ -99,8 +99,7 @@ Muestra las RPM, la temperatura de un sensor elegido, tus valores objetivo o el 
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### Descargar

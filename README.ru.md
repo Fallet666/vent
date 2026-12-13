@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">Выберите температуру. Vent подберёт обороты.</h3>
-<p align="center">Бесплатное приложение для macOS с открытым кодом. Без подписки и регистрации.</p>
+<h3 align="center">Выберите профиль или задайте температуру. Vent сам подберёт обороты.</h3>
+<p align="center">Бесплатное приложение для macOS с открытым кодом.<br><strong>Создавайте свои профили без регистрации и подписки.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20%D0%B4%D0%BB%D1%8F%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Скачать для macOS"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Целевая температура, светлое оформление">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Целевая температура, светлое оформление">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Целевая температура, тёмное оформление">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Целевая температура, тёмное оформление">
 </p>
 <p align="center">
   <em>Скриншоты Vent с демонстрационными показаниями датчиков.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ С чего начать
 
-Попробуйте **Gaming** с целью 55 °C или **Quiet** с целью 70 °C. Оба профиля работают в **Auto Temp**. Когда нагрузка меняется, Vent сам подбирает обороты.
+У **Gaming** цель 55 °C, у **Quiet** — 70 °C. Хотите что-то среднее? Выберите **Auto Temp**, выставьте **60 °C**, нажмите **+** и дайте профилю имя. Дальше Vent сам меняет обороты в зависимости от нагрузки.
 
 | Что нужно | Что выбрать |
 |---|---|
@@ -99,8 +99,7 @@
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### Скачать DMG

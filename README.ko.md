@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">온도를 선택하면 Vent가 팬을 조절합니다.</h3>
-<p align="center">무료 오픈 소스 macOS 팬 제어 앱. 계정이나 구독이 필요 없습니다.</p>
+<h3 align="center">프로필이나 온도를 선택하면 Vent가 팬 속도를 조절합니다.</h3>
+<p align="center">macOS용 무료 오픈 소스 팬 제어 앱입니다.<br><strong>나만의 프로필도 무료로 저장하세요. 가입도 구독도 필요 없습니다.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/macOS%EC%9A%A9%20%EB%8B%A4%EC%9A%B4%EB%A1%9C%EB%93%9C-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="macOS용 다운로드"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="목표 온도, 밝은 외관">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · 목표 온도, 밝은 외관">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="목표 온도, 어두운 외관">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · 목표 온도, 어두운 외관">
 </p>
 <p align="center">
   <em>스크린샷은 실제 Vent 화면에 예시 측정값을 표시한 것입니다.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ 내 온도, 내 선택.
 
-작업 부하가 바뀔 때마다 어떤 RPM을 써야 할지 알아낼 필요가 없습니다. **Auto Temp**에서 **목표 온도**를 선택하면 Vent가 그 온도를 향해 팬 속도를 조절합니다. 또는 내장 프로필을 골라 하던 일로 돌아가세요.
+목표 온도는 **Gaming**이 55 °C, **Quiet**가 70 °C입니다. 중간 온도를 원한다면 **Auto Temp**에서 **60 °C**로 설정한 다음 **+**를 눌러 프로필 이름을 지정하세요. Vent가 부하에 따라 팬 속도를 조절합니다.
 
 | 원하는 것 | 선택할 항목 |
 |---|---|
@@ -99,8 +99,7 @@ Settings에서 **Notify when fans are loud**를 활성화하고 macOS 알림을 
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### 다운로드

@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">Choose a temperature. Vent handles the fans.</h3>
-<p align="center">Free, open-source fan control for macOS. No account or subscription.</p>
+<h3 align="center">Pick a profile or set a temperature. Vent handles the fans.</h3>
+<p align="center">Free, open-source fan control for macOS.<br><strong>Custom profiles included. No account or subscription.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/Download%20for%20macOS-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Download for macOS"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Target temperature, light appearance">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Target temperature, light appearance">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Target temperature, dark appearance">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Target temperature, dark appearance">
 </p>
 <p align="center">
   <em>Captured in Vent with sample readings.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ Choose how your Mac cools down
 
-Try **Gaming** for a 55 °C target or **Quiet** for 70 °C. Both use **Auto Temp**, so fan speed adapts as your workload changes.
+Choose **Gaming** for a 55 °C target or **Quiet** for 70 °C. Want something in between? Select **Auto Temp**, set **60 °C**, then click **+** and name your profile. Vent adjusts fan speeds as your workload changes.
 
 | What you want | What to choose |
 |---|---|
@@ -99,8 +99,7 @@ Show fan speed, the temperature of a specific sensor, your targets or your activ
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### Download

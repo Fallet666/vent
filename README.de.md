@@ -2,8 +2,8 @@
   <img src="docs/images/vent.png" width="104" height="104" alt="">
 </p>
 <h1 align="center">Vent</h1>
-<h3 align="center">Temperatur wählen. Vent passt die Lüfter an.</h3>
-<p align="center">Kostenlose Open-Source-Lüftersteuerung für macOS. Ohne Konto oder Abo.</p>
+<h3 align="center">Profil oder Temperatur wählen. Vent regelt die Lüfter.</h3>
+<p align="center">Kostenlose Open-Source-Lüftersteuerung für macOS.<br><strong>Eigene Profile inklusive. Ohne Konto oder Abo.</strong></p>
 
 <p align="center">
   <a href="https://github.com/Fallet666/vent/releases/latest"><img src="https://img.shields.io/badge/F%C3%BCr%20macOS%20laden-0969DA?style=for-the-badge&amp;logo=apple&amp;logoColor=white" alt="Für macOS laden"></a>
@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Zieltemperatur, helles Erscheinungsbild">
+  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Zieltemperatur, helles Erscheinungsbild">
   &nbsp;&nbsp;
-  <img src="docs/images/temperature-dark.png" width="320" alt="Zieltemperatur, dunkles Erscheinungsbild">
+  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Zieltemperatur, dunkles Erscheinungsbild">
 </p>
 <p align="center">
   <em>Die Screenshots zeigen die echte Vent-Oberfläche mit Beispielwerten.</em><br>
@@ -36,7 +36,7 @@
 
 ## 🌡️ Deine Temperatur. Deine Wahl.
 
-Du solltest nicht jedes Mal herausfinden müssen, welche RPM bei veränderter Auslastung nötig sind. Wähle in **Auto Temp** eine **Zieltemperatur**, und Vent richtet die Lüfterdrehzahl daran aus. Oder wähle ein integriertes Profil und mach mit dem weiter, was du gerade getan hast.
+**Gaming** hat eine Zieltemperatur von 55 °C, **Quiet** von 70 °C. Für einen Wert dazwischen wähle **Auto Temp**, stelle **60 °C** ein und klicke auf **+**, um dein Profil zu benennen. Vent passt die Drehzahl an die Last an.
 
 | Was du möchtest | Was du wählst |
 |---|---|
@@ -99,8 +99,7 @@ Zeige Drehzahl, Temperatur eines ausgewählten Sensors, Zielwerte oder aktives P
 ### Homebrew
 
 ```sh
-brew tap Fallet666/homebrew-tap
-brew install --cask vent
+brew install --cask fallet666/tap/vent
 ```
 
 ### Herunterladen
