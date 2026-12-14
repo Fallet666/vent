@@ -30,7 +30,7 @@ enum VentTheme: String, CaseIterable {
         switch self {
         case .system, .light, .dark: return nil
         case .bornInVoid: return Self.lilac
-        case .neon: return Color(rgb: 0x43F7FF)
+        case .neon: return Color(rgb: 0xBFFF45)
         case .gothic: return Color(rgb: 0xFFE2DC)
         case .newYear: return Color(rgb: 0xFFE083)
         case .sunrise: return Color(rgb: 0xFFCE29)
@@ -41,7 +41,6 @@ enum VentTheme: String, CaseIterable {
     var highlight: Color {
         switch self {
         case .bornInVoid: return Self.lime
-        case .neon: return Color(rgb: 0xFF54D4)
         case .gothic: return Color(rgb: 0xFF5970)
         case .newYear: return Color(rgb: 0x85EBFF)
         case .sunrise: return Color(rgb: 0xFF8661)
@@ -57,7 +56,7 @@ enum VentTheme: String, CaseIterable {
         case .light: stops = [0xFFFFFF, 0xF2F3F7]
         case .dark: stops = [0x37373D, 0x19191E]
         case .bornInVoid: stops = [0x1B0E2B, 0x07050C, 0x130920]
-        case .neon: stops = [0x031E35, 0x08051D, 0x480133]
+        case .neon: stops = [0x191F15, 0x090C0B, 0x10160F]
         case .gothic: stops = [0x470513, 0x09050E, 0x350009]
         case .newYear: stops = [0x05366B, 0x001330, 0x0C3566]
         case .sunrise: stops = [0x530B27, 0x210520, 0x420E01]
@@ -74,6 +73,9 @@ enum VentTheme: String, CaseIterable {
         default: return .default
         }
     }
+
+    static let surface = Color(rgb: 0x101117)
+    static let caption = Color(rgb: 0xD3D7E2)
 
     static let lime = Color(red: 0.79, green: 1, blue: 0.29)
     static let lilac = Color(red: 0.78, green: 0.60, blue: 1)
@@ -97,8 +99,8 @@ struct ModeCardBackground: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         if let accent = theme.accent {
-            shape.fill(.black.opacity(settings ? 0.81 : 0.73))
-                .overlay(shape.fill(LinearGradient(colors: [accent.opacity(0.105), theme.highlight.opacity(0.045)],
+            shape.fill(VentTheme.surface)
+                .overlay(shape.fill(LinearGradient(colors: [accent.opacity(0.045), theme.highlight.opacity(0.025)],
                                                    startPoint: .topLeading, endPoint: .bottomTrailing)))
                 .overlay(shape.strokeBorder(accent.opacity(0.2), lineWidth: 0.6))
         } else if settings {
@@ -124,32 +126,27 @@ extension VentTheme {
     }
 
     private static let voidImage = image("BornInVoid")
-    // Slice once, keeping the boundary pixels between panoramas out of the previews.
-    private static func tiles(_ name: String, columns: Int, order: [VentTheme]) -> [VentTheme: NSImage] {
-        guard let atlas = image(name)?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [:] }
-        let width = atlas.width / columns
-        let height = atlas.height / (order.count / columns)
+    private static let cross = image("Gothic")
+    private static let scenes: [VentTheme: NSImage] = {
+        guard let atlas = image("ThemeArt")?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [:] }
+        // Gothic uses a square image so the cross fits in both the banner and thumbnail.
+        let order: [VentTheme] = [.neon, .gothic, .sunrise, .sakura, .newYear]
+        let height = atlas.height / order.count
         var result: [VentTheme: NSImage] = [:]
-        for (index, theme) in order.enumerated() {
-            let rect = CGRect(x: index % columns * width, y: index / columns * height,
-                              width: width, height: height).insetBy(dx: 3, dy: 3)
+        for (index, theme) in order.enumerated() where theme != .gothic {
+            let rect = CGRect(x: 0, y: index * height, width: atlas.width, height: height).insetBy(dx: 0, dy: 3)
             if let crop = atlas.cropping(to: rect) {
                 result[theme] = NSImage(cgImage: crop, size: rect.size)
             }
         }
         return result
-    }
-
-    private static let banners: [VentTheme] = [.neon, .gothic, .sunrise, .sakura, .newYear]
-    private static let scenes = tiles("ThemeArt", columns: 1, order: banners)
-    private static let wallpapers = tiles("ThemeWallpapers", columns: 3, order: banners + [.bornInVoid])
-
-    var wallpaper: NSImage? { Self.wallpapers[self] }
+    }()
 
     var artwork: NSImage? {
         switch self {
         case .system, .light, .dark: return nil
         case .bornInVoid: return Self.voidImage
+        case .gothic: return Self.cross
         default: return Self.scenes[self]
         }
     }
@@ -161,12 +158,14 @@ struct ThemeBanner: View {
     var body: some View {
         Color.black.overlay {
             if let image = theme.artwork {
-                Image(nsImage: image).resizable().scaledToFill()
+                Image(nsImage: image).resizable()
+                    .aspectRatio(contentMode: theme == .gothic ? .fit : .fill)
+                    .frame(maxWidth: .infinity)
                     .mask(LinearGradient(stops: [
-                        .init(color: .clear, location: 0.29),
-                        .init(color: .black, location: 0.43),
-                        .init(color: .black, location: 0.57),
-                        .init(color: .clear, location: 0.77)
+                        .init(color: .clear, location: 0.33),
+                        .init(color: .black, location: 0.44),
+                        .init(color: .black, location: 0.56),
+                        .init(color: .clear, location: 0.65)
                     ], startPoint: .leading, endPoint: .trailing))
             }
         }
@@ -237,7 +236,7 @@ struct ThemeSample: View {
         HStack(spacing: 5) {
             if let image = theme.artwork {
                 Color.black
-                    .overlay { Image(nsImage: image).resizable().scaledToFill() }
+                    .overlay { Image(nsImage: image).resizable().aspectRatio(contentMode: theme == .gothic ? .fit : .fill) }
                     .frame(width: compact ? 29 : 36, height: compact ? 22 : 38)
                     .clipShape(RoundedRectangle(cornerRadius: compact ? 5 : 8))
                     .accessibilityHidden(true)

@@ -85,6 +85,7 @@ struct NativeSlider: NSViewRepresentable {
             nsView.doubleValue = value
         }
         nsView.isEnabled = isEnabled
+        nsView.illustrated = theme.accent != nil
         nsView.trackFillColor = theme.accent.map { NSColor($0) }
         nsView.step = scale.step
         nsView.ticks = scale.ticks
@@ -168,7 +169,11 @@ final class TrackingSlider: NSSlider {
         }
     }
 
-    private var tickOffset: CGFloat { labels.isEmpty ? 4 : 15 }
+    var illustrated = false {
+        didSet { if illustrated != oldValue { needsDisplay = true } }
+    }
+
+    private var tickOffset: CGFloat { labels.isEmpty ? 4 : (illustrated ? 17 : 15) }
 
     override var intrinsicContentSize: NSSize {
         let size = super.intrinsicContentSize
@@ -198,14 +203,15 @@ final class TrackingSlider: NSSlider {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        let color = isEnabled ? NSColor.secondaryLabelColor : NSColor.disabledControlTextColor
+        let ink = illustrated ? NSColor(VentTheme.caption) : NSColor.secondaryLabelColor
+        let color = isEnabled ? ink : NSColor.disabledControlTextColor
         color.setFill()
         for rect in tickRects() {
             NSBezierPath(rect: rect).fill()
         }
 
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .regular),
+            .font: NSFont.monospacedDigitSystemFont(ofSize: illustrated ? 10 : 9, weight: illustrated ? .medium : .regular),
             .foregroundColor: color
         ]
         // Give endpoints priority so the hardware range stays visible on short sliders.

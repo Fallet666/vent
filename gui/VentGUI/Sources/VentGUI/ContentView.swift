@@ -62,18 +62,8 @@ struct ContentView: View {
         .background {
             let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
             if theme.accent != nil {
-                shape.fill(theme.background)
-                    .overlay {
-                        if let image = theme.wallpaper {
-                            Image(nsImage: image).resizable()
-                                .opacity(0.81)
-                                .overlay(LinearGradient(colors: [.black.opacity(0.52), .clear, .black.opacity(0.18)],
-                                                        startPoint: .top, endPoint: .bottom))
-                                .clipShape(shape)
-                                .accessibilityHidden(true)
-                                .allowsHitTesting(false)
-                        }
-                    }
+                shape.fill(VentTheme.surface)
+                    .overlay(shape.fill(theme.background).opacity(0.42))
             } else {
                 shape.fill(.ultraThinMaterial)
                     .background(Color(nsColor: .windowBackgroundColor).opacity(0.58), in: shape)
@@ -175,8 +165,8 @@ struct ContentView: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Temperature")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    .font(.caption.weight(.medium))
+                    .modifier(PanelCaption())
                 Text(temperatureText(daemon.averageTemperature))
                     .font(.system(size: 31, weight: .semibold, design: .rounded))
                     .foregroundColor(theme.accent)
@@ -186,8 +176,8 @@ struct ContentView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
                 Text(LocalizedStringKey(rpmSummaryTitle))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    .font(.caption.weight(.medium))
+                    .modifier(PanelCaption())
                 Text(rpmSummaryText)
                     .font(.title3.monospacedDigit().weight(.semibold))
                     .foregroundColor(theme.accent == nil ? nil : theme.highlight)
@@ -248,7 +238,7 @@ struct ContentView: View {
                         .hidden()
                         .overlay {
                             Text(profile.name).fontWeight(isSelected ? .semibold : .regular)
-                                .foregroundColor(theme.accent != nil && isSelected ? theme.highlight : nil)
+                                .foregroundColor(theme.accent == nil ? nil : (isSelected ? Color.black : Color.white))
                         }
                         .font(.caption)
                         .lineLimit(1)
@@ -256,7 +246,9 @@ struct ContentView: View {
                         .padding(.vertical, 5)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(isSelected ? theme.highlight.opacity(0.22) : (theme.accent == nil ? Color.primary.opacity(0.06) : Color.black.opacity(0.72)))
+                                .fill(theme.accent == nil
+                                    ? (isSelected ? theme.highlight.opacity(0.22) : Color.primary.opacity(0.06))
+                                    : (isSelected ? theme.highlight : VentTheme.surface))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -290,6 +282,7 @@ struct ContentView: View {
                     )
             }
             .buttonStyle(.plain)
+            .background(theme.accent == nil ? Color.clear : VentTheme.surface, in: RoundedRectangle(cornerRadius: 8))
             .disabled(!daemon.daemonOnline)
             .accessibilityLabel(Text("Save Profile"))
         }
@@ -329,13 +322,13 @@ struct ContentView: View {
         VStack(spacing: 7) {
             Image(systemName: "fanblades.slash")
                 .font(.system(size: 30))
-                .foregroundColor(.secondary)
+                .modifier(PanelCaption())
                 .symbolVariant(.slash)
             Text("Vent needs setup")
                 .font(.headline)
             Text("Open settings to install or update the helper.")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .modifier(PanelCaption())
                 .multilineTextAlignment(.center)
             Button("Open Settings") {
                 showsSettings = true
@@ -392,7 +385,7 @@ struct ContentView: View {
                             .padding(.horizontal, 3)
                             .frame(width: width, height: 44)
                             .settingsSelection(settingsSection == section)
-                            .background(theme.accent == nil ? Color.clear : Color.black.opacity(0.68),
+                            .background(theme.accent == nil ? Color.clear : VentTheme.surface,
                                         in: RoundedRectangle(cornerRadius: 7))
                         }
                         .buttonStyle(.plain)
@@ -452,7 +445,7 @@ struct ContentView: View {
                 Divider()
                 Text(VentLanguage.text("Temperature Unit"))
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .modifier(PanelCaption())
                 HStack(spacing: 6) {
                     ForEach(TemperatureUnit.allCases) { unit in
                         Button {
@@ -494,7 +487,7 @@ struct ContentView: View {
                     }
                 Text(VentLanguage.text("Useful for hearing impaired"))
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .modifier(PanelCaption())
             }
             .settingsCard()
 
@@ -593,7 +586,7 @@ struct ContentView: View {
                                     .accessibilityHidden(true)
                             }
                             Image(systemName: "pencil")
-                                .foregroundStyle(.secondary)
+                                .modifier(PanelCaption())
                                 .accessibilityHidden(true)
                         }
                         .frame(minHeight: 28)
@@ -673,7 +666,7 @@ struct ContentView: View {
             .onChange(of: updateChannelRaw) { _ in daemon.updateChannelChanged() }
             Text(VentLanguage.text("Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app."))
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .modifier(PanelCaption())
             Toggle(VentLanguage.text("Automatically check for updates"), isOn: $updateChecksAutomatically)
             Toggle(VentLanguage.text("Update helper with app"), isOn: $updateDaemonWithGUI)
                 .help("When updating the app, also install the bundled helper daemon at the same time.")
@@ -693,7 +686,7 @@ struct ContentView: View {
                     if let message = daemon.updateCheckMessage {
                         Text(message)
                             .multilineTextAlignment(.center)
-                            .foregroundStyle(.secondary)
+                            .modifier(PanelCaption())
                     }
                     if daemon.appUpdateAvailable {
                         Button { confirmsUpdate = true } label: {
@@ -746,7 +739,7 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .foregroundColor(theme.accent)
-            .background(theme.accent == nil ? Color.clear : Color.black.opacity(0.75), in: Circle())
+            .background(theme.accent == nil ? Color.clear : VentTheme.surface, in: Circle())
             .help(settingsVisible ? "Close settings" : "Settings")
             .accessibilityLabel(settingsVisible ? Text("Close settings") : Text("Settings"))
             Spacer()
@@ -758,7 +751,7 @@ struct ContentView: View {
             .foregroundColor(theme.accent == nil ? Color.red : Color(red: 1, green: 0.53, blue: 0.55))
             .padding(.horizontal, theme.accent == nil ? 0 : 8)
             .frame(minHeight: 24)
-            .background(theme.accent == nil ? Color.clear : Color.black.opacity(0.82), in: Capsule())
+            .background(theme.accent == nil ? Color.clear : VentTheme.surface, in: Capsule())
         }
     }
 
@@ -846,7 +839,7 @@ struct AutoModeView: View {
                 .foregroundColor(.green)
             Text("Vent is not overriding RPM in this mode.")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .modifier(PanelCaption())
         }
         .modeCard()
     }
@@ -914,7 +907,7 @@ private struct ProfileEditor: View {
             }
             NativeSlider.temperature(temperature, range: range, unit: temperatureUnit)
         } else {
-            Text("Waiting for helper config...").foregroundStyle(.secondary)
+            Text("Waiting for helper config...").modifier(PanelCaption())
         }
     }
 
@@ -931,7 +924,7 @@ private struct ProfileEditor: View {
                     get: { allFansRPM }, set: { commonRPM = $0 })
             }
         } else {
-            Text("RPM range unavailable").foregroundStyle(.secondary)
+            Text("RPM range unavailable").modifier(PanelCaption())
         }
     }
 
@@ -987,7 +980,7 @@ struct AutoTempModeView: View {
                         .font(.subheadline.weight(.semibold))
                     Text("Fans adjust automatically")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .modifier(PanelCaption())
                 }
                 Spacer()
                 Text(formattedTemperature(targetTemperature))
@@ -1008,7 +1001,7 @@ struct AutoTempModeView: View {
             } else {
                 Text("Waiting for helper config...")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .modifier(PanelCaption())
             }
 
             HStack {
@@ -1016,8 +1009,8 @@ struct AutoTempModeView: View {
                 Spacer()
                 Text("Quieter")
             }
-            .font(.caption2)
-            .foregroundColor(.secondary)
+            .font(.caption)
+            .modifier(PanelCaption())
         }
         .modeCard()
         .onAppear { targetTemperature = daemon.targetTemperature }
@@ -1134,7 +1127,7 @@ struct FanSliderShell: View {
                     if let currentRPM {
                         Text("Current \(currentRPM) RPM")
                             .font(.caption2)
-                            .foregroundColor(.secondary)
+                            .modifier(PanelCaption())
                             .contentTransition(.numericText())
                             .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: currentRPM)
                     }
@@ -1158,7 +1151,7 @@ struct FanSliderShell: View {
             } else {
                 Text("RPM range unavailable")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .modifier(PanelCaption())
             }
         }
         .modeCard()
@@ -1195,6 +1188,14 @@ public enum TemperatureUnit: String, CaseIterable, Identifiable {
         case .fahrenheit:
             return celsius * 9 / 5 + 32
         }
+    }
+}
+
+private struct PanelCaption: ViewModifier {
+    @Environment(\.ventTheme) private var theme
+
+    func body(content: Content) -> some View {
+        content.foregroundColor(theme.accent == nil ? .secondary : VentTheme.caption)
     }
 }
 
