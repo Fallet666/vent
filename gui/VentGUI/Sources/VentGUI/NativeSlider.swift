@@ -85,7 +85,7 @@ struct NativeSlider: NSViewRepresentable {
             nsView.doubleValue = value
         }
         nsView.isEnabled = isEnabled
-        nsView.trackFillColor = theme == .bornInVoid ? NSColor(VentTheme.lilac) : nil
+        nsView.trackFillColor = theme.accent.map { NSColor($0) }
         nsView.step = scale.step
         nsView.ticks = scale.ticks
         nsView.labels = labels

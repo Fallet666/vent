@@ -12,6 +12,7 @@ struct ContentView: View {
         isLight ? Color(red: 0.47, green: 0.20, blue: 0.01) : Color(red: 1, green: 0.76, blue: 0.40)
     }
 
+    @State private var showsThemes = false
     private var isVoid: Bool { theme == .bornInVoid }
     @AppStorage("temperatureUnit") private var temperatureUnitRaw = TemperatureUnit.celsius.rawValue
     @AppStorage(VentDaemonManager.updateChecksEnabledKey) private var updateChecksAutomatically = true
@@ -43,7 +44,7 @@ struct ContentView: View {
                 .onChange(of: language) { _ in
                     if !daemon.isDownloadingUpdate { daemon.updateCheckMessage = nil }
                 }
-                .accentColor(isVoid ? VentTheme.lilac : nil)
+                .accentColor(theme.accent)
         }
     }
 
@@ -60,12 +61,19 @@ struct ContentView: View {
         .padding(.bottom, 5)
         .background {
             let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-            if isVoid {
-                shape.fill(LinearGradient(colors: [
-                    Color(red: 0.105, green: 0.055, blue: 0.17),
-                    Color(red: 0.026, green: 0.019, blue: 0.049),
-                    Color(red: 0.075, green: 0.037, blue: 0.125)
-                ], startPoint: .topLeading, endPoint: .bottomTrailing))
+            if theme.accent != nil {
+                shape.fill(theme.background)
+                    .overlay {
+                        if let image = theme.wallpaper {
+                            Image(nsImage: image).resizable()
+                                .opacity(0.81)
+                                .overlay(LinearGradient(colors: [.black.opacity(0.52), .clear, .black.opacity(0.18)],
+                                                        startPoint: .top, endPoint: .bottom))
+                                .clipShape(shape)
+                                .accessibilityHidden(true)
+                                .allowsHitTesting(false)
+                        }
+                    }
             } else {
                 shape.fill(.ultraThinMaterial)
                     .background(Color(nsColor: .windowBackgroundColor).opacity(0.58), in: shape)
@@ -73,9 +81,16 @@ struct ContentView: View {
         }
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7)
+                .strokeBorder(theme.accent?.opacity(0.42) ?? Color.white.opacity(0.22), lineWidth: 0.7)
         )
         .compositingGroup()
+        .accessibilityHidden(showsThemes)
+        .disabled(showsThemes)
+        .overlay {
+            if showsThemes {
+                ThemeChooser(selection: $theme, isPresented: $showsThemes)
+            }
+        }
         .onAppear { daemon.refresh() }
         .alert("Install Vent update?", isPresented: $confirmsUpdate) {
             Button("Cancel", role: .cancel) {}
@@ -164,6 +179,7 @@ struct ContentView: View {
                     .foregroundColor(.secondary)
                 Text(temperatureText(daemon.averageTemperature))
                     .font(.system(size: 31, weight: .semibold, design: .rounded))
+                    .foregroundColor(theme.accent)
                     .contentTransition(.numericText())
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: daemon.averageTemperature)
             }
@@ -174,6 +190,7 @@ struct ContentView: View {
                     .foregroundColor(.secondary)
                 Text(rpmSummaryText)
                     .font(.title3.monospacedDigit().weight(.semibold))
+                    .foregroundColor(theme.accent == nil ? nil : theme.highlight)
                     .contentTransition(.numericText())
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: rpmSummaryText)
             }
@@ -181,8 +198,8 @@ struct ContentView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 7)
         .background {
-            if isVoid {
-                VoidBanner()
+            if theme.accent != nil {
+                ThemeBanner(theme: theme)
             } else if #available(macOS 26, *) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(.white.opacity(0.1))
@@ -231,7 +248,7 @@ struct ContentView: View {
                         .hidden()
                         .overlay {
                             Text(profile.name).fontWeight(isSelected ? .semibold : .regular)
-                                .foregroundColor(isVoid && isSelected ? VentTheme.lime : nil)
+                                .foregroundColor(theme.accent != nil && isSelected ? theme.highlight : nil)
                         }
                         .font(.caption)
                         .lineLimit(1)
@@ -239,11 +256,11 @@ struct ContentView: View {
                         .padding(.vertical, 5)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(isSelected ? (isVoid ? VentTheme.lime : Color.accentColor).opacity(0.18) : Color.primary.opacity(0.06))
+                                .fill(isSelected ? theme.highlight.opacity(0.22) : (theme.accent == nil ? Color.primary.opacity(0.06) : Color.black.opacity(0.72)))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(isSelected ? (isVoid ? VentTheme.lime : Color.accentColor) : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
+                                .stroke(isSelected ? theme.highlight : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
                         )
                 }
                 .buttonStyle(.plain)
@@ -375,6 +392,8 @@ struct ContentView: View {
                             .padding(.horizontal, 3)
                             .frame(width: width, height: 44)
                             .settingsSelection(settingsSection == section)
+                            .background(theme.accent == nil ? Color.clear : Color.black.opacity(0.68),
+                                        in: RoundedRectangle(cornerRadius: 7))
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(section.title))
@@ -409,14 +428,13 @@ struct ContentView: View {
                 HStack {
                     Text("Appearance")
                     Spacer()
-                    Picker("Appearance", selection: $theme) {
-                        ForEach(VentTheme.allCases, id: \.self) { value in
-                            Text(value.title).tag(value)
-                        }
+                    Button { showsThemes = true } label: {
+                        ThemeSample(theme: theme, compact: true, selected: false)
+                            .frame(width: 158, height: 26)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 158)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Appearance"))
+                    .accessibilityValue(Text(theme.title))
                 }
                 Divider()
                 HStack {
@@ -491,8 +509,8 @@ struct ContentView: View {
                     Text(daemon.isInstalling ? VentLanguage.text("Installing...") : installButtonTitle)
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity, minHeight: 30)
-                        .foregroundStyle(isVoid ? Color.black : Color.white)
-                        .background(isVoid ? VentTheme.lilac : Color(red: 0.02, green: 0.32, blue: 0.72),
+                        .foregroundStyle(theme.accent != nil ? Color.black : Color.white)
+                        .background(theme.accent ?? Color(red: 0.02, green: 0.32, blue: 0.72),
                                     in: RoundedRectangle(cornerRadius: 7))
                 }
                 .buttonStyle(.plain)
@@ -513,8 +531,13 @@ struct ContentView: View {
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isLight ? Color.white.opacity(0.86) : Color.primary.opacity(0.065),
-                        in: RoundedRectangle(cornerRadius: 10))
+            .background {
+                if isLight {
+                    RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.86))
+                } else {
+                    ModeCardBackground(settings: true)
+                }
+            }
 
             if daemon.legacyHelperLoaded {
                 HStack(spacing: 8) {
@@ -692,10 +715,22 @@ struct ContentView: View {
 
     private var panelHeader: some View {
         (settingsVisible ? Text("Settings") : Text(verbatim: "Vent"))
-            .font(isVoid ? .system(.headline, design: .serif) : .headline)
-            .foregroundColor(isVoid ? VentTheme.lilac : nil)
+            .font(.system(.headline, design: theme.design))
+            .foregroundColor(theme.accent)
+            .shadow(color: theme.accent == nil ? .clear : .black, radius: 3)
             .frame(maxWidth: .infinity)
-            .background { if isVoid { VoidStars() } }
+            .background {
+                if isVoid {
+                    VoidStars()
+                } else if let accent = theme.accent {
+                    HStack {
+                        LinearGradient(colors: [.clear, accent, .clear], startPoint: .leading, endPoint: .trailing)
+                        Spacer(minLength: 112)
+                        LinearGradient(colors: [.clear, theme.highlight, .clear], startPoint: .leading, endPoint: .trailing)
+                    }
+                    .frame(height: 1)
+                }
+            }
     }
 
     private var footerView: some View {
@@ -710,6 +745,8 @@ struct ContentView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .foregroundColor(theme.accent)
+            .background(theme.accent == nil ? Color.clear : Color.black.opacity(0.75), in: Circle())
             .help(settingsVisible ? "Close settings" : "Settings")
             .accessibilityLabel(settingsVisible ? Text("Close settings") : Text("Settings"))
             Spacer()
@@ -718,7 +755,10 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
             .font(.caption.weight(.semibold))
-            .foregroundColor(.red)
+            .foregroundColor(theme.accent == nil ? Color.red : Color(red: 1, green: 0.53, blue: 0.55))
+            .padding(.horizontal, theme.accent == nil ? 0 : 8)
+            .frame(minHeight: 24)
+            .background(theme.accent == nil ? Color.clear : Color.black.opacity(0.82), in: Capsule())
         }
     }
 
@@ -932,6 +972,7 @@ private struct ProfileEditor: View {
 }
 
 struct AutoTempModeView: View {
+    @Environment(\.ventTheme) private var theme
     @EnvironmentObject var daemon: VentDaemonManager
     let temperatureUnit: TemperatureUnit
 
@@ -950,6 +991,7 @@ struct AutoTempModeView: View {
                 }
                 Spacer()
                 Text(formattedTemperature(targetTemperature))
+                    .foregroundColor(theme.accent)
                     .font(.title3.monospacedDigit().weight(.semibold))
                     .contentTransition(.numericText())
                     .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: targetTemperature)
@@ -1166,7 +1208,7 @@ private extension View {
     func settingsCard() -> some View {
         padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.primary.opacity(0.065), in: RoundedRectangle(cornerRadius: 10))
+            .background { ModeCardBackground(settings: true) }
     }
 
     func settingsSelection(_ selected: Bool, tint: Color? = nil) -> some View {

@@ -7,7 +7,7 @@
 
 namespace vent {
 
-constexpr const char* APP_VERSION = "1.3.12-beta.1";
+constexpr const char* APP_VERSION = "1.3.12";
 bool daemon_peer_allowed(int fd, uid_t console_uid, bool root_only);
 constexpr const char* DAEMON_RUNTIME_DIR = "/var/run/vent";
 constexpr const char* DAEMON_SOCKET_PATH = "/var/run/vent/ventd.sock";
