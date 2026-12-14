@@ -4,6 +4,10 @@ import ServiceManagement
 struct ContentView: View {
     @EnvironmentObject var daemon: VentDaemonManager
     var onPanelHeightChange: ((CGFloat) -> Void)?
+    @Environment(\.colorScheme) private var systemScheme
+    @AppStorage(VentLanguage.key) private var language = VentLanguage.en
+    @AppStorage(VentTheme.key) private var theme = VentTheme.system
+    private var isVoid: Bool { theme == .bornInVoid }
     @AppStorage("temperatureUnit") private var temperatureUnitRaw = TemperatureUnit.celsius.rawValue
     @AppStorage(VentDaemonManager.updateChecksEnabledKey) private var updateChecksAutomatically = true
     @AppStorage(UpdateChannel.preferenceKey) private var updateChannelRaw = UpdateChannel.stable.rawValue
@@ -28,6 +32,13 @@ struct ContentView: View {
     var body: some View {
         GeometryReader { panel in
             panelContent(height: panel.size.height)
+                .environment(\.colorScheme, theme.scheme ?? systemScheme)
+                .environment(\.ventTheme, theme)
+                .environment(\.locale, Locale(identifier: language.rawValue))
+                .onChange(of: language) { _ in
+                    if !daemon.isDownloadingUpdate { daemon.updateCheckMessage = nil }
+                }
+                .accentColor(isVoid ? VentTheme.lilac : nil)
         }
     }
 
@@ -42,8 +53,19 @@ struct ContentView: View {
         .padding(.horizontal, 12)
         .padding(.top, 12)
         .padding(.bottom, 5)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .background(Color(nsColor: .windowBackgroundColor).opacity(0.58), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+            if isVoid {
+                shape.fill(LinearGradient(colors: [
+                    Color(red: 0.105, green: 0.055, blue: 0.17),
+                    Color(red: 0.026, green: 0.019, blue: 0.049),
+                    Color(red: 0.075, green: 0.037, blue: 0.125)
+                ], startPoint: .topLeading, endPoint: .bottomTrailing))
+            } else {
+                shape.fill(.ultraThinMaterial)
+                    .background(Color(nsColor: .windowBackgroundColor).opacity(0.58), in: shape)
+            }
+        }
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.7)
@@ -77,21 +99,6 @@ struct ContentView: View {
             let chromeHeight = panelHeight - viewport.size.height
             ScrollView {
                 VStack(spacing: 7) {
-                    if daemon.legacyHelperLoaded {
-                        Button { showsLegacyHelp = true } label: {
-                            Label("Old Fan Control helper is loaded", systemImage: "exclamationmark.triangle.fill")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(.orange)
-                                .multilineTextAlignment(.center)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .buttonStyle(.plain)
-                        .alert("Old Fan Control helper is loaded", isPresented: $showsLegacyHelp) {
-                            Button("OK", role: .cancel) {}
-                        } message: {
-                            Text("Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon.")
-                        }
-                    }
                     if settingsVisible {
                         settingsView
                     } else if !daemon.hasCompletedOnboarding && !daemon.daemonOnline {
@@ -157,7 +164,7 @@ struct ContentView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 1) {
-                Text(rpmSummaryTitle)
+                Text(LocalizedStringKey(rpmSummaryTitle))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Text(rpmSummaryText)
@@ -169,7 +176,9 @@ struct ContentView: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 7)
         .background {
-            if #available(macOS 26, *) {
+            if isVoid {
+                VoidBanner()
+            } else if #available(macOS 26, *) {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(.white.opacity(0.1))
                     .glassEffect(.regular, in: .rect(cornerRadius: 14))
@@ -191,7 +200,7 @@ struct ContentView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "speaker.wave.3.fill")
                         .font(.caption2)
-                    Text(String(format: String(localized: "Fans at %d%% — may be loud"), Int(level * 100)))
+                    Text(String(format: VentLanguage.text("Fans at %d%% — may be loud"), Int(level * 100)))
                         .font(.caption2)
                 }
                 .foregroundColor(.orange)
@@ -217,6 +226,7 @@ struct ContentView: View {
                         .hidden()
                         .overlay {
                             Text(profile.name).fontWeight(isSelected ? .semibold : .regular)
+                                .foregroundColor(isVoid && isSelected ? VentTheme.lime : nil)
                         }
                         .font(.caption)
                         .lineLimit(1)
@@ -224,11 +234,11 @@ struct ContentView: View {
                         .padding(.vertical, 5)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06))
+                                .fill(isSelected ? (isVoid ? VentTheme.lime : Color.accentColor).opacity(0.18) : Color.primary.opacity(0.06))
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
+                                .stroke(isSelected ? (isVoid ? VentTheme.lime : Color.accentColor) : Color.primary.opacity(0.12), lineWidth: isSelected ? 1.2 : 0.7)
                         )
                 }
                 .buttonStyle(.plain)
@@ -269,12 +279,11 @@ struct ContentView: View {
             set: { daemon.setControlMode($0) }
         )) {
             ForEach([VentMode.auto, .autoTemp, .manualRPM]) { mode in
-                Text(mode.title).tag(mode)
+                Text(LocalizedStringKey(mode.title)).tag(mode)
             }
         }
         .pickerStyle(.segmented)
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        .labelsHidden()
         .modeCard()
     }
 
@@ -392,7 +401,33 @@ struct ContentView: View {
     private var generalSettings: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "Temperature Unit"))
+                HStack {
+                    Text("Appearance")
+                    Spacer()
+                    Picker("Appearance", selection: $theme) {
+                        ForEach(VentTheme.allCases, id: \.self) { value in
+                            Text(value.title).tag(value)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 158)
+                }
+                Divider()
+                HStack {
+                    Text("Language")
+                    Spacer()
+                    Picker("Language", selection: $language) {
+                        ForEach(VentLanguage.allCases, id: \.self) { value in
+                            Text(verbatim: value.name).tag(value)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 158)
+                }
+                Divider()
+                Text(VentLanguage.text("Temperature Unit"))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 HStack(spacing: 6) {
@@ -410,7 +445,7 @@ struct ContentView: View {
             .settingsCard()
 
             VStack(alignment: .leading, spacing: 6) {
-                Toggle(String(localized: "Launch at Login"), isOn: $launchAtLogin)
+                Toggle(VentLanguage.text("Launch at Login"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { newValue in
                         do {
                             if newValue {
@@ -430,25 +465,40 @@ struct ContentView: View {
                         .foregroundColor(.red)
                 }
                 Divider()
-                Toggle(String(localized: "Notify when fans are loud"), isOn: $loudFanNotificationEnabled)
+                Toggle(VentLanguage.text("Notify when fans are loud"), isOn: $loudFanNotificationEnabled)
                     .onChange(of: loudFanNotificationEnabled) { newValue in
                         daemon.loudFanNotificationsChanged(enabled: newValue)
                     }
-                Text(String(localized: "Useful for hearing impaired"))
+                Text(VentLanguage.text("Useful for hearing impaired"))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
             .settingsCard()
 
             VStack(alignment: .leading, spacing: 7) {
-                Text(String(localized: "Helper"))
+                Text(VentLanguage.text("Helper"))
                     .font(.caption)
                     .foregroundColor(.secondary)
                 helperVersionView
+                if daemon.legacyHelperLoaded {
+                    Button { showsLegacyHelp = true } label: {
+                        Label("Old Fan Control helper is loaded", systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.orange)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.plain)
+                    .alert("Old Fan Control helper is loaded", isPresented: $showsLegacyHelp) {
+                        Button("OK", role: .cancel) {}
+                    } message: {
+                        Text("Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon.")
+                    }
+                }
                 Button {
                     daemon.installOrUpdateDaemon()
                 } label: {
-                    Text(daemon.isInstalling ? String(localized: "Installing...") : installButtonTitle)
+                    Text(daemon.isInstalling ? VentLanguage.text("Installing...") : installButtonTitle)
                         .settingsSelection(true)
                 }
                 .buttonStyle(.plain)
@@ -457,7 +507,7 @@ struct ContentView: View {
                     Button {
                         daemon.confirmAndUninstallDaemon()
                     } label: {
-                        Text(daemon.isUninstalling ? String(localized: "Removing...") : String(localized: "Uninstall Helper"))
+                        Text(daemon.isUninstalling ? VentLanguage.text("Removing...") : VentLanguage.text("Uninstall Helper"))
                             .settingsSelection(false, tint: .red)
                     }
                     .buttonStyle(.plain)
@@ -497,7 +547,7 @@ struct ContentView: View {
                             Spacer(minLength: 4)
                             if daemon.selectedProfileID == profile.id {
                                 Image(systemName: "checkmark")
-                                    .foregroundStyle(.blue)
+                                    .foregroundStyle(Color.accentColor)
                                     .accessibilityHidden(true)
                             }
                             Image(systemName: "pencil")
@@ -554,10 +604,10 @@ struct ContentView: View {
 
     private var helperVersionView: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(String(format: String(localized: "App version: %@"), daemon.bundledVersion))
-            Text(String(format: String(localized: "Helper version: %@"), daemon.helperVersion ?? "not installed"))
+            Text(String(format: VentLanguage.text("App version: %@"), daemon.bundledVersion))
+            Text(String(format: VentLanguage.text("Helper version: %@"), daemon.helperVersion ?? VentLanguage.text("not installed")))
             if daemon.helperNeedsUpdate && daemon.daemonOnline {
-                Text(String(localized: "Update available"))
+                Text(VentLanguage.text("Update available"))
                     .foregroundColor(.orange)
             }
         }
@@ -578,49 +628,54 @@ struct ContentView: View {
             }
             .disabled(daemon.isDownloadingUpdate || daemon.isInstallingUpdate)
             .onChange(of: updateChannelRaw) { _ in daemon.updateChannelChanged() }
-            Text(String(localized: "Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app."))
+            Text(VentLanguage.text("Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app."))
                 .font(.caption)
                 .foregroundColor(.secondary)
-            Toggle(String(localized: "Automatically check for updates"), isOn: $updateChecksAutomatically)
-            Toggle(String(localized: "Update helper with app"), isOn: $updateDaemonWithGUI)
+            Toggle(VentLanguage.text("Automatically check for updates"), isOn: $updateChecksAutomatically)
+            Toggle(VentLanguage.text("Update helper with app"), isOn: $updateDaemonWithGUI)
                 .help("When updating the app, also install the bundled helper daemon at the same time.")
-            if let updateCheckMessage = daemon.updateCheckMessage {
-                Text(updateCheckMessage)
-                    .font(.caption)
-                    .foregroundColor(daemon.appUpdateAvailable ? .orange : .secondary)
-            }
-            HStack(spacing: 8) {
-                Button(daemon.isCheckingForUpdates ? String(localized: "Checking for updates...") : String(localized: "Check for Updates")) {
-                    daemon.checkForUpdates(manual: true)
-                }
-                .disabled(daemon.isCheckingForUpdates)
-
-                if daemon.appUpdateAvailable {
-                    if daemon.isDownloadingUpdate {
-                        ProgressView(value: daemon.updateDownloadProgress, total: 1.0)
-                            .progressViewStyle(.linear)
-                            .frame(maxWidth: 100)
-                    } else if daemon.isInstallingUpdate {
-                        Text(String(localized: "Installing..."))
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    } else {
-                        Button(String(localized: "Install and Restart")) {
-                            confirmsUpdate = true
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.accentColor)
+            Divider()
+            VStack(spacing: 8) {
+                if daemon.isCheckingForUpdates {
+                    Text("Checking for updates...")
+                } else if daemon.isDownloadingUpdate {
+                    ProgressView(value: daemon.updateDownloadProgress, total: 1) {
+                        Text(daemon.updateCheckMessage ?? "")
+                            .monospacedDigit()
                     }
+                    .progressViewStyle(.linear)
+                } else if daemon.isInstallingUpdate {
+                    Text("Installing...")
+                } else {
+                    if let message = daemon.updateCheckMessage {
+                        Text(message)
+                            .multilineTextAlignment(.center)
+                            .foregroundStyle(.secondary)
+                    }
+                    if daemon.appUpdateAvailable {
+                        Button { confirmsUpdate = true } label: {
+                            Text("Install and Restart").settingsSelection(true)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button { daemon.checkForUpdates(manual: true) } label: {
+                        Text("Check for Updates").settingsSelection(!daemon.appUpdateAvailable)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .font(.caption)
+            .frame(maxWidth: .infinity)
         }
         .settingsCard()
     }
 
     private var panelHeader: some View {
         (settingsVisible ? Text("Settings") : Text(verbatim: "Vent"))
-            .font(.headline)
+            .font(isVoid ? .system(.headline, design: .serif) : .headline)
+            .foregroundColor(isVoid ? VentTheme.lilac : nil)
             .frame(maxWidth: .infinity)
+            .background { if isVoid { VoidStars() } }
     }
 
     private var footerView: some View {
@@ -638,7 +693,7 @@ struct ContentView: View {
             .help(settingsVisible ? "Close settings" : "Settings")
             .accessibilityLabel(settingsVisible ? Text("Close settings") : Text("Settings"))
             Spacer()
-            Button(String(localized: "Quit Vent")) {
+            Button(VentLanguage.text("Quit Vent")) {
                 daemon.quit()
             }
             .buttonStyle(.plain)
@@ -670,12 +725,12 @@ struct ContentView: View {
 
     private var installButtonTitle: String {
         if !daemon.daemonOnline {
-            return "Install Helper"
+            return VentLanguage.text("Install Helper")
         }
         guard daemon.helperVersion != nil else {
-            return "Install Helper"
+            return VentLanguage.text("Install Helper")
         }
-        return daemon.helperNeedsUpdate ? String(localized: "Update Helper") : "Reinstall Helper"
+        return daemon.helperNeedsUpdate ? VentLanguage.text("Update Helper") : VentLanguage.text("Reinstall Helper")
     }
 
     private func temperatureText(_ celsius: Double?) -> String {
@@ -808,11 +863,11 @@ private struct ProfileEditor: View {
         if canSetRPM {
             if draft.separateFans {
                 ForEach(daemon.fans) { fan in
-                    rpmSlider("Fan #\(fan.index)", range: fan.minRPM...fan.maxRPM,
+                    rpmSlider(String(format: VentLanguage.text("Fan #%d"), fan.index), range: fan.minRPM...fan.maxRPM,
                         get: { rpm(for: fan) }, set: { individualRPMs[fan.index] = $0 })
                 }
             } else {
-                rpmSlider("All fans", range: daemon.commonMinRPM...daemon.commonMaxRPM,
+                rpmSlider(VentLanguage.text("All fans"), range: daemon.commonMinRPM...daemon.commonMaxRPM,
                     get: { allFansRPM }, set: { commonRPM = $0 })
             }
         } else {
@@ -820,7 +875,7 @@ private struct ProfileEditor: View {
         }
     }
 
-    private func rpmSlider(_ title: LocalizedStringKey, range: ClosedRange<Int>,
+    private func rpmSlider(_ title: String, range: ClosedRange<Int>,
                            get: @escaping () -> Int, set: @escaping (Int) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
@@ -952,7 +1007,7 @@ struct CommonFanSliderView: View {
 
     var body: some View {
         FanSliderShell(
-            title: "All fans",
+            title: VentLanguage.text("All fans"),
             rpm: Int(sliderValue),
             currentRPM: daemon.fans.first?.currentRPM,
             minRPM: daemon.commonMinRPM,
@@ -979,7 +1034,7 @@ struct FanSliderView: View {
 
     var body: some View {
         FanSliderShell(
-            title: "Fan #\(fan.index)",
+            title: String(format: VentLanguage.text("Fan #%d"), fan.index),
             rpm: Int(sliderValue),
             currentRPM: fan.currentRPM,
             minRPM: fan.minRPM,
@@ -1085,16 +1140,7 @@ private extension View {
     func modeCard() -> some View {
         padding(.horizontal, 8)
             .padding(.vertical, 6)
-            .background {
-                if #available(macOS 26, *) {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(.white.opacity(0.1))
-                        .glassEffect(.regular, in: .rect(cornerRadius: 12))
-                } else {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color.white.opacity(0.08))
-                }
-            }
+            .background { ModeCardBackground() }
     }
 
     func settingsCard() -> some View {
@@ -1105,9 +1151,9 @@ private extension View {
 
     func settingsSelection(_ selected: Bool, tint: Color? = nil) -> some View {
         frame(maxWidth: .infinity, minHeight: 30)
-            .foregroundStyle(tint ?? (selected ? Color.blue : Color.primary))
+            .foregroundStyle(tint ?? (selected ? Color.accentColor : Color.primary))
             .background(
-                selected ? Color.blue.opacity(0.18) : Color.primary.opacity(0.06),
+                selected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06),
                 in: RoundedRectangle(cornerRadius: 7)
             )
             .contentShape(Rectangle())
@@ -1123,7 +1169,7 @@ private struct SettingsToggleStyle: ToggleStyle {
                 configuration.label
                 Spacer(minLength: 8)
                 Capsule()
-                    .fill(configuration.isOn ? Color.blue : Color.secondary.opacity(0.35))
+                    .fill(configuration.isOn ? Color.accentColor : Color.secondary.opacity(0.35))
                     .frame(width: 31, height: 18)
                     .overlay(alignment: configuration.isOn ? .trailing : .leading) {
                         Circle()

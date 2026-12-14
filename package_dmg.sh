@@ -82,6 +82,8 @@ EOF
 cp "$PROJECT_DIR/build/VentGUI" "$APP_DIR/Contents/MacOS/VentGUI"
 # SwiftUI Text and String(localized:) use the main app bundle at runtime.
 cp -R "$RESOURCE_DIR"/*.lproj "$APP_DIR/Contents/Resources/"
+cp -R "$RESOURCE_DIR/Base.lproj" "$APP_DIR/Contents/Resources/en.lproj"
+cp "$RESOURCE_DIR/BornInVoid.png" "$APP_DIR/Contents/Resources/"
 cp "$RESOURCE_DIR/VentApp.icns" "$APP_DIR/Contents/Resources/VentApp.icns"
 cp "$RESOURCE_DIR/VentMenuBarTemplate.png" "$APP_DIR/Contents/Resources/VentMenuBarTemplate.png"
 cp "$RESOURCE_DIR/VentMenuBarTemplate@2x.png" "$APP_DIR/Contents/Resources/VentMenuBarTemplate@2x.png"

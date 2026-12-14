@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 
 struct NativeSlider: NSViewRepresentable {
+    @Environment(\.ventTheme) private var theme
     @Binding var value: Double
     var range: ClosedRange<Double> { scale.range }
     let scale: SliderScale
@@ -84,6 +85,7 @@ struct NativeSlider: NSViewRepresentable {
             nsView.doubleValue = value
         }
         nsView.isEnabled = isEnabled
+        nsView.trackFillColor = theme == .bornInVoid ? NSColor(VentTheme.lilac) : nil
         nsView.step = scale.step
         nsView.ticks = scale.ticks
         nsView.labels = labels

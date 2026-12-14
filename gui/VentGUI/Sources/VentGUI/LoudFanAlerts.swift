@@ -51,8 +51,8 @@ final class LoudFanNotifier: NSObject, UNUserNotificationCenterDelegate {
                 return
             }
             let content = UNMutableNotificationContent()
-            content.title = String(localized: "Vent")
-            content.body = String(localized: "Fans are running at high speed and may be loud.")
+            content.title = VentLanguage.text("Vent")
+            content.body = VentLanguage.text("Fans are running at high speed and may be loud.")
             content.sound = .default
             center.add(UNNotificationRequest(identifier: "loudFan", content: content, trigger: nil)) { error in
                 completion(error == nil)

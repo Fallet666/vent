@@ -15,12 +15,12 @@ enum MenuBarMetric: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .icon: return String(localized: "Fan icon")
-        case .rpm: return String(localized: "Fan RPM")
-        case .temperature: return String(localized: "Temperature")
-        case .targetRPM: return String(localized: "Target RPM")
-        case .targetTemperature: return String(localized: "Target temperature")
-        case .profile: return String(localized: "Profile")
+        case .icon: return VentLanguage.text("Fan icon")
+        case .rpm: return VentLanguage.text("Fan RPM")
+        case .temperature: return VentLanguage.text("Temperature")
+        case .targetRPM: return VentLanguage.text("Target RPM")
+        case .targetTemperature: return VentLanguage.text("Target temperature")
+        case .profile: return VentLanguage.text("Profile")
         }
     }
 

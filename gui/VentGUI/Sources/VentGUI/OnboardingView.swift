@@ -4,28 +4,27 @@ struct OnboardingView: View {
     @EnvironmentObject var daemon: VentDaemonManager
     @AppStorage("loudFanNotificationEnabled") private var loudFanNotificationEnabled = false
     @State private var currentStep = 0
-    @State private var isInstalling = false
 
     private let steps: [OnboardingStep] = [
         OnboardingStep(
             icon: "fanblades",
-            title: String(localized: "Welcome to Vent"),
-            description: String(localized: "Vent controls your Mac's fans based on\ntemperature — quieter when cool,\nstronger when hot.")
+            title: VentLanguage.text("Welcome to Vent"),
+            description: VentLanguage.text("Vent controls your Mac's fans based on\ntemperature — quieter when cool,\nstronger when hot.")
         ),
         OnboardingStep(
             icon: "gearshape.2",
-            title: String(localized: "Privileged Helper"),
-            description: String(localized: "Vent needs a helper daemon with\nadmin access to control the fans.\nYou'll be asked for your password.")
+            title: VentLanguage.text("Privileged Helper"),
+            description: VentLanguage.text("Vent needs a helper daemon with\nadmin access to control the fans.\nYou'll be asked for your password.")
         ),
         OnboardingStep(
             icon: "arrow.triangle.2.circlepath",
-            title: String(localized: "Independent Updates"),
-            description: String(localized: "The helper can be updated separately\nfrom the app — just click\n\"Update Helper\" in Settings anytime.")
+            title: VentLanguage.text("Independent Updates"),
+            description: VentLanguage.text("The helper can be updated separately\nfrom the app — just click\n\"Update Helper\" in Settings anytime.")
         ),
         OnboardingStep(
             icon: "bell.badge",
-            title: String(localized: "Loud Fan Alerts"),
-            description: String(localized: "Get a notification when fans are\nrunning at high speed.")
+            title: VentLanguage.text("Loud Fan Alerts"),
+            description: VentLanguage.text("Get a notification when fans are\nrunning at high speed.")
         ),
     ]
 
@@ -58,10 +57,10 @@ struct OnboardingView: View {
 
             if isInstallStep {
                 Spacer().frame(height: 12)
-                Toggle(String(localized: "Notify when fans are loud"), isOn: $loudFanNotificationEnabled)
+                Toggle(VentLanguage.text("Notify when fans are loud"), isOn: $loudFanNotificationEnabled)
                     .toggleStyle(.switch)
                     .font(.callout)
-                Text(String(localized: "Useful for hearing impaired"))
+                Text(VentLanguage.text("Useful for hearing impaired"))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -80,26 +79,18 @@ struct OnboardingView: View {
 
             VStack(spacing: 8) {
                 if isInstallStep {
-                    if isInstalling {
-                        ProgressView(String(localized: "Installing..."))
+                    if daemon.isInstalling {
+                        ProgressView(VentLanguage.text("Installing..."))
                             .progressViewStyle(.linear)
                     } else {
-                        Button(String(localized: "Install Helper")) {
-                            isInstalling = true
+                        Button(VentLanguage.text("Install Helper")) {
                             daemon.installOrUpdateDaemon()
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                daemon.refresh()
-                                if daemon.daemonOnline {
-                                    completeOnboarding()
-                                }
-                                isInstalling = false
-                            }
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.accentColor)
                         .keyboardShortcut(.defaultAction)
 
-                        Button(String(localized: "Skip for now — I'll do it later")) {
+                        Button(VentLanguage.text("Skip for now — I'll do it later")) {
                             completeOnboarding()
                         }
                         .buttonStyle(.plain)
@@ -107,14 +98,14 @@ struct OnboardingView: View {
                         .foregroundColor(.secondary)
                     }
                 } else {
-                    Button(String(localized: "Next")) {
+                    Button(VentLanguage.text("Next")) {
                         currentStep += 1
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.accentColor)
                     .keyboardShortcut(.defaultAction)
 
-                    Button(String(localized: "Skip")) {
+                    Button(VentLanguage.text("Skip")) {
                         completeOnboarding()
                     }
                     .buttonStyle(.plain)

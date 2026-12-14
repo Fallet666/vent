@@ -30,6 +30,14 @@ enum UpdateIntegration {
 
     @MainActor static func run() async {
         let check = LifecycleIntegration.check
+        let legacy = "program = /usr/local/bin/fanctld\npath = /Library/LaunchDaemons/com.fanctl.daemon.plist"
+        check(!VentInstaller.matchesLegacyHelper(legacy + "\nstate = waiting"), "inactive legacy job is not running")
+        check(VentInstaller.matchesLegacyHelper(legacy + "\nstate = running"), "running legacy job detected")
+        check(!VentInstaller.matchesLegacyHelper("state = running\nprogram = /usr/local/bin/ventd"), "Vent is not legacy Fan Control")
+        // Compile the actual request syntax without requesting privileges or running any command.
+        let source = VentInstaller.authorizationSource("printf '%s' \"Vent's helper\"", prompt: "Vent — test")
+        var compileError: NSDictionary?
+        check(NSAppleScript(source: source)?.compileAndReturnError(&compileError) == true, "authorization request compiles")
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ReleaseProtocol.self]
         let session = URLSession(configuration: configuration)

@@ -74,7 +74,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private func performPendingDaemonUpdateIfNeeded() {
         guard VentDaemonManager.consumePendingHelperUpdate(currentVersion: daemon.bundledVersion) else { return }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+        DispatchQueue.main.async {
+            self.showPanel()
             self.daemon.installOrUpdateDaemon()
         }
     }
@@ -102,9 +103,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             sender.reply(toApplicationShouldTerminate: restored)
             if !restored {
                 let alert = NSAlert()
-                alert.messageText = String(localized: "Could not restore automatic fan control")
-                alert.informativeText = String(localized: "Vent could not confirm that macOS took over fan control. Check the helper and try quitting again.")
-                alert.addButton(withTitle: String(localized: "Keep Vent Open"))
+                alert.messageText = VentLanguage.text("Could not restore automatic fan control")
+                alert.informativeText = VentLanguage.text("Vent could not confirm that macOS took over fan control. Check the helper and try quitting again.")
+                alert.addButton(withTitle: VentLanguage.text("Keep Vent Open"))
                 NSApplication.shared.activate(ignoringOtherApps: true)
                 alert.runModal()
             }
@@ -292,7 +293,7 @@ final class VentDaemonManager: ObservableObject {
         }
     }
 
-    @Published var statusMessage = String(localized: "Connecting...")
+    @Published var statusMessage = VentLanguage.text("Connecting...")
     @Published var averageTemperature: Double?
     @Published private(set) var sensorTemperatures: [VentDaemonTemperature] = []
     @Published var controlMode: VentMode = .auto
@@ -371,7 +372,7 @@ final class VentDaemonManager: ObservableObject {
                     self.averageTemperature = nil
                     self.sensorTemperatures = []
                     self.helperVersion = nil
-                    self.statusMessage = String(localized: "Helper not installed")
+                    self.statusMessage = VentLanguage.text("Helper not installed")
                 }
                 return
             }
@@ -429,8 +430,8 @@ final class VentDaemonManager: ObservableObject {
                 }
                 self.daemonOnline = true
                 self.checkLoudFanNotification()
-                if self.statusMessage != String(localized: "Ready") {
-                    self.statusMessage = String(localized: "Ready")
+                if self.statusMessage != VentLanguage.text("Ready") {
+                    self.statusMessage = VentLanguage.text("Ready")
                 }
                 self.isRefreshing = false
             }
@@ -481,9 +482,7 @@ final class VentDaemonManager: ObservableObject {
         let channel = UpdateChannel.saved()
         let generation = updateCheckGeneration
         isCheckingForUpdates = true
-        if manual {
-            updateCheckMessage = String(localized: "Checking for updates...")
-        }
+        if manual { updateCheckMessage = nil }
 
         updateCheckTask = Task {
             do {
@@ -494,12 +493,12 @@ final class VentDaemonManager: ObservableObject {
                 latestReleaseVersion = release?.tagName
                 latestReleaseURL = release?.htmlURL
                 updateCheckMessage = appUpdateAvailable ?
-                    String(format: String(localized: "Version %@ is available"), release!.tagName) : String(localized: "Vent is up to date")
+                    String(format: VentLanguage.text("Version %@ is available"), release!.tagName) : VentLanguage.text("Vent is up to date")
                 isCheckingForUpdates = false
             } catch {
                 guard generation == updateCheckGeneration, channel == UpdateChannel.saved() else { return }
                 if manual {
-                    updateCheckMessage = String(localized: "Could not check for updates")
+                    updateCheckMessage = VentLanguage.text("Could not check for updates")
                 }
                 isCheckingForUpdates = false
             }
@@ -529,22 +528,22 @@ final class VentDaemonManager: ObservableObject {
     }
 
     func downloadAndInstallUpdate() {
-        guard appUpdateAvailable, !isDownloadingUpdate, !isInstallingUpdate, !isTerminating else { return }
+        guard appUpdateAvailable, !isCheckingForUpdates, !isDownloadingUpdate, !isInstallingUpdate, !isTerminating else { return }
         guard let dmgURL = dmgDownloadURL else {
-            updateCheckMessage = String(localized: "Download URL not available")
+            updateCheckMessage = VentLanguage.text("Download URL not available")
             return
         }
 
         isDownloadingUpdate = true
         updateDownloadProgress = 0
-        updateCheckMessage = String(localized: "Starting download...")
+        updateCheckMessage = VentLanguage.text("Starting download...")
         isCheckingForUpdates = false
 
         let downloader = UpdateDownloader()
         updateDownloader = downloader
         downloader.onProgressUpdate = { [weak self] progress in
             self?.updateDownloadProgress = progress
-            self?.updateCheckMessage = String(format: String(localized: "Downloading... %d%%"), Int(progress * 100))
+            self?.updateCheckMessage = String(format: VentLanguage.text("Downloading... %d%%"), Int(progress * 100))
         }
         downloader.onDownloadComplete = { [weak self] downloadResult in
             self?.updateDownloader = nil
@@ -553,7 +552,7 @@ final class VentDaemonManager: ObservableObject {
                 self?.performInstall(from: fileURL)
             case .failure(let downloadError):
                 self?.isDownloadingUpdate = false
-                self?.updateCheckMessage = String(format: String(localized: "Download failed: %@"), downloadError.localizedDescription)
+                self?.updateCheckMessage = String(format: VentLanguage.text("Download failed: %@"), downloadError.localizedDescription)
                 self?.clearPendingHelperUpdate()
             }
         }
@@ -563,7 +562,7 @@ final class VentDaemonManager: ObservableObject {
     private func performInstall(from dmgURL: URL) {
         isDownloadingUpdate = false
         isInstallingUpdate = true
-        updateCheckMessage = String(localized: "Installing...")
+        updateCheckMessage = nil
         guard let tag = latestReleaseVersion else {
             isInstallingUpdate = false
             try? FileManager.default.removeItem(at: dmgURL.deletingLastPathComponent())
@@ -581,7 +580,7 @@ final class VentDaemonManager: ObservableObject {
                     guard restored else {
                         prepared.discard()
                         self.isInstallingUpdate = false
-                        self.updateCheckMessage = String(localized: "Could not restore automatic fan control")
+                        self.updateCheckMessage = VentLanguage.text("Could not restore automatic fan control")
                         self.clearPendingHelperUpdate()
                         return
                     }
@@ -597,13 +596,13 @@ final class VentDaemonManager: ObservableObject {
                         self.isInstallingUpdate = false
                         self.cancelTermination()
                         self.clearPendingHelperUpdate()
-                        self.updateCheckMessage = String(format: String(localized: "Install failed: %@"), error.localizedDescription)
+                        self.updateCheckMessage = String(format: VentLanguage.text("Install failed: %@"), error.localizedDescription)
                     }
                 }
             } catch {
                 isInstallingUpdate = false
                 clearPendingHelperUpdate()
-                updateCheckMessage = String(format: String(localized: "Install failed: %@"), error.localizedDescription)
+                updateCheckMessage = String(format: VentLanguage.text("Install failed: %@"), error.localizedDescription)
             }
         }
     }
@@ -703,37 +702,42 @@ final class VentDaemonManager: ObservableObject {
     func installOrUpdateDaemon() {
         guard !isInstalling, !isUninstalling, !isTerminating else { return }
         isInstalling = true
-        statusMessage = "Requesting admin permission..."
+        defer { isInstalling = false }
+        let alert = NSAlert()
+        alert.messageText = "Vent · " + (daemonOnline ? (helperNeedsUpdate ? VentLanguage.text("Update Helper") : VentLanguage.text("Reinstall Helper")) : VentLanguage.text("Install Helper"))
+        alert.informativeText = VentLanguage.text("Vent needs permission to install its fan control helper (ventd). macOS will ask for administrator approval. Vent never receives your password.")
+        alert.addButton(withTitle: VentLanguage.text("Continue"))
+        alert.addButton(withTitle: VentLanguage.text("Cancel"))
+        NSApp.activate(ignoringOtherApps: true)
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let result = VentInstaller.installOrUpdateDaemon()
+        if result.success { hasCompletedOnboarding = true }
+        finishHelperAction(result)
+    }
 
-        Task.detached {
-            let result = VentInstaller.installOrUpdateDaemon()
-            await MainActor.run {
-                self.isInstalling = false
-                self.statusMessage = result.message
-                self.refresh()
-            }
+    private func finishHelperAction(_ result: InstallResult) {
+        statusMessage = result.message
+        if !result.success && !result.cancelled {
+            let alert = NSAlert()
+            alert.messageText = "Vent"
+            alert.informativeText = result.message
+            alert.runModal()
         }
+        refresh()
     }
 
     func uninstallDaemon() {
         guard !isInstalling, !isUninstalling, !isTerminating else { return }
         isUninstalling = true
-        statusMessage = "Requesting admin permission..."
-
-        Task.detached {
-            let result = VentInstaller.uninstallDaemon()
-            await MainActor.run {
-                self.isUninstalling = false
-                if result.success {
-                    self.hasConnectedToDaemon = false
-                    self.daemonOnline = false
-                    self.controlMode = .auto
-                    self.fans = []
-                }
-                self.statusMessage = result.message
-                self.refresh()
-            }
+        defer { isUninstalling = false }
+        let result = VentInstaller.uninstallDaemon()
+        if result.success {
+            hasConnectedToDaemon = false
+            daemonOnline = false
+            controlMode = .auto
+            fans = []
         }
+        finishHelperAction(result)
     }
 
     func confirmAndUninstallDaemon() {
@@ -960,6 +964,7 @@ final class UpdateDownloader: NSObject, URLSessionDownloadDelegate {
 }
 
 struct InstallResult {
+    var cancelled = false
     let success: Bool
     let message: String
 }
@@ -982,11 +987,11 @@ enum VentInstaller {
 
     static func matchesLegacyHelper(_ description: String) -> Bool {
         let lines = description.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
-        return lines.contains("program = /usr/local/bin/fanctld") &&
+        return lines.contains("state = running") && lines.contains("program = /usr/local/bin/fanctld") &&
             lines.contains("path = /Library/LaunchDaemons/com.fanctl.daemon.plist")
     }
 
-    static func installOrUpdateDaemon() -> InstallResult {
+    @MainActor static func installOrUpdateDaemon() -> InstallResult {
         guard let ventdPath = bundledOrDevelopmentBinary(named: "ventd"),
               let ventctlPath = bundledOrDevelopmentBinary(named: "ventctl") else {
             return InstallResult(success: false, message: "Bundled daemon binaries not found")
@@ -1032,10 +1037,10 @@ enum VentInstaller {
         launchctl bootstrap system /Library/LaunchDaemons/com.vent.daemon.plist 2>/dev/null || launchctl load /Library/LaunchDaemons/com.vent.daemon.plist
         """
 
-        return runPrivilegedScript(script, successMessage: "Helper installed/updated")
+        return runPrivilegedScript(script, prompt: VentLanguage.text("Vent needs permission to install its fan control helper (ventd)."), successMessage: "Helper installed/updated")
     }
 
-    static func uninstallDaemon() -> InstallResult {
+    @MainActor static func uninstallDaemon() -> InstallResult {
         let script = """
         set -e
         if [ -S /var/run/vent/ventd.sock ]; then
@@ -1049,34 +1054,24 @@ enum VentInstaller {
         rm -f /tmp/ventd.sock /tmp/ventd.pid
         """
 
-        return runPrivilegedScript(script, successMessage: "Helper uninstalled")
+        return runPrivilegedScript(script, prompt: VentLanguage.text("Vent needs permission to remove its fan control helper (ventd)."), successMessage: "Helper uninstalled")
     }
 
-    private static func runPrivilegedScript(_ script: String, successMessage: String) -> InstallResult {
-        let tempScriptURL = FileManager.default.temporaryDirectory
-            .appendingPathComponent("fancontrol-admin-\(UUID().uuidString).sh")
+    // Keep the authorization request in Vent. Never write a privileged script to a user-writable file.
+    static func authorizationSource(_ script: String, prompt: String) -> String {
+        let command = "/bin/bash -c " + shellQuoted(script)
+        return "do shell script \(appleScriptString(command)) with prompt \(appleScriptString(prompt)) with administrator privileges"
+    }
 
-        do {
-            try script.write(to: tempScriptURL, atomically: true, encoding: .utf8)
-            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tempScriptURL.path)
-            defer { try? FileManager.default.removeItem(at: tempScriptURL) }
-
-            let command = "/bin/bash \(shellQuoted(tempScriptURL.path))"
-            let appleScript = "do shell script \(appleScriptString(command)) with administrator privileges"
-
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
-            process.arguments = ["-e", appleScript]
-            try process.run()
-            process.waitUntilExit()
-
-            if process.terminationStatus == 0 {
-                return InstallResult(success: true, message: successMessage)
-            }
-            return InstallResult(success: false, message: "Admin action cancelled or failed")
-        } catch {
-            return InstallResult(success: false, message: "Admin action failed: \(error.localizedDescription)")
+    @MainActor private static func runPrivilegedScript(_ script: String, prompt: String, successMessage: String) -> InstallResult {
+        var error: NSDictionary?
+        let request = NSAppleScript(source: authorizationSource(script, prompt: prompt))
+        guard request?.executeAndReturnError(&error) != nil, error == nil else {
+            let cancelled = error?[NSAppleScript.errorNumber] as? Int == -128
+            return InstallResult(cancelled: cancelled, success: false,
+                                 message: VentLanguage.text("Vent could not change the helper."))
         }
+        return InstallResult(success: true, message: successMessage)
     }
 
     private static func bundledOrDevelopmentBinary(named name: String) -> String? {
@@ -1106,6 +1101,8 @@ enum VentInstaller {
         let escaped = value
             .replacingOccurrences(of: "\\", with: "\\\\")
             .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "\n", with: "\\n")
+            .replacingOccurrences(of: "\r", with: "\\r")
         return "\"\(escaped)\""
     }
 }
