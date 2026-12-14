@@ -7,6 +7,11 @@ struct ContentView: View {
     @Environment(\.colorScheme) private var systemScheme
     @AppStorage(VentLanguage.key) private var language = VentLanguage.en
     @AppStorage(VentTheme.key) private var theme = VentTheme.system
+    private var isLight: Bool { (theme.scheme ?? systemScheme) == .light }
+    private var warningColor: Color {
+        isLight ? Color(red: 0.47, green: 0.20, blue: 0.01) : Color(red: 1, green: 0.76, blue: 0.40)
+    }
+
     private var isVoid: Bool { theme == .bornInVoid }
     @AppStorage("temperatureUnit") private var temperatureUnitRaw = TemperatureUnit.celsius.rawValue
     @AppStorage(VentDaemonManager.updateChecksEnabledKey) private var updateChecksAutomatically = true
@@ -133,7 +138,7 @@ struct ContentView: View {
                         Image(systemName: "chevron.right")
                     }
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(warningColor)
                 }
                 .buttonStyle(.plain)
             }
@@ -203,7 +208,7 @@ struct ContentView: View {
                     Text(String(format: VentLanguage.text("Fans at %d%% — may be loud"), Int(level * 100)))
                         .font(.caption2)
                 }
-                .foregroundColor(.orange)
+                .foregroundColor(warningColor)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 3)
                 .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -477,16 +482,21 @@ struct ContentView: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 Text(VentLanguage.text("Helper"))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
                 helperVersionView
                 if daemon.legacyHelperLoaded {
                     Button { showsLegacyHelp = true } label: {
-                        Label("Old Fan Control helper is loaded", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.orange)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
+                        Label {
+                            Text("Old Fan Control helper is loaded")
+                                .foregroundStyle(.primary)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(warningColor)
+                        }
+                        .font(.callout.weight(.medium))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                     .buttonStyle(.plain)
                     .alert("Old Fan Control helper is loaded", isPresented: $showsLegacyHelp) {
@@ -499,7 +509,11 @@ struct ContentView: View {
                     daemon.installOrUpdateDaemon()
                 } label: {
                     Text(daemon.isInstalling ? VentLanguage.text("Installing...") : installButtonTitle)
-                        .settingsSelection(true)
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 30)
+                        .foregroundStyle(isVoid ? Color.black : Color.white)
+                        .background(isVoid ? VentTheme.lilac : Color(red: 0.02, green: 0.32, blue: 0.72),
+                                    in: RoundedRectangle(cornerRadius: 7))
                 }
                 .buttonStyle(.plain)
                 .disabled(daemon.isInstalling || daemon.isUninstalling)
@@ -508,13 +522,19 @@ struct ContentView: View {
                         daemon.confirmAndUninstallDaemon()
                     } label: {
                         Text(daemon.isUninstalling ? VentLanguage.text("Removing...") : VentLanguage.text("Uninstall Helper"))
-                            .settingsSelection(false, tint: .red)
+                            .fontWeight(.medium)
+                            .settingsSelection(false, tint: isLight
+                                ? Color(red: 0.68, green: 0.04, blue: 0.10)
+                                : Color(red: 1, green: 0.56, blue: 0.58))
                     }
                     .buttonStyle(.plain)
                     .disabled(daemon.isInstalling || daemon.isUninstalling)
                 }
             }
-            .settingsCard()
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isLight ? Color.white.opacity(0.86) : Color.primary.opacity(0.065),
+                        in: RoundedRectangle(cornerRadius: 10))
         }
     }
 
@@ -603,16 +623,17 @@ struct ContentView: View {
     }
 
     private var helperVersionView: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 3) {
             Text(String(format: VentLanguage.text("App version: %@"), daemon.bundledVersion))
             Text(String(format: VentLanguage.text("Helper version: %@"), daemon.helperVersion ?? VentLanguage.text("not installed")))
             if daemon.helperNeedsUpdate && daemon.daemonOnline {
                 Text(VentLanguage.text("Update available"))
-                    .foregroundColor(.orange)
+                    .fontWeight(.semibold)
+                    .foregroundColor(warningColor)
             }
         }
-        .font(.caption)
-        .foregroundColor(.secondary)
+        .font(.callout.monospacedDigit())
+        .foregroundColor(.primary)
     }
 
     private var updatesSettingsView: some View {
