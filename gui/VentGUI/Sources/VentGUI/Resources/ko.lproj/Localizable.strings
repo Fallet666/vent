@@ -109,8 +109,6 @@
 
 "General" = "일반";
 "Edit Profile" = "프로필 편집";
-"Old Fan Control helper is loaded" = "이전 Fan Control 서비스가 로드됨";
-"Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon." = "Vent를 업데이트해도 fanctld는 제거되지 않습니다. 안전을 위해 Auto를 선택한 후 기존 Fan Control 앱에서 Uninstall Helper를 선택하세요. 앱이 없다면 Mac 관리자에게 com.fanctl.daemon 비활성화를 요청하세요.";
 "Update Helper" = "도우미 업데이트";
 "Appearance" = "화면 모드";
 "System" = "시스템";
@@ -139,3 +137,9 @@
 "Close settings" = "설정 닫기";
 "Fan #%d" = "팬 %d";
 "Auto RPM" = "자동 RPM";
+"Fan Control (fanctld) is also running" = "Fan Control(fanctld)도 실행 중입니다";
+"Disable…" = "비활성화…";
+"Disable Fan Control?" = "Fan Control을 비활성화할까요?";
+"This stops the separate fanctld service and prevents it from starting again. Vent (ventd) stays installed and running. macOS will ask for administrator approval." = "별도 서비스인 fanctld가 중지되고 자동 시작되지 않습니다. Vent(ventd)는 계속 실행됩니다. macOS에서 관리자 승인을 요청합니다.";
+"Disable Fan Control" = "Fan Control 비활성화";
+"Vent needs permission to disable the separate Fan Control service (fanctld)." = "Vent가 별도 서비스인 Fan Control(fanctld)을 비활성화할 권한을 요청합니다.";

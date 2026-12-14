@@ -485,26 +485,6 @@ struct ContentView: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
                 helperVersionView
-                if daemon.legacyHelperLoaded {
-                    Button { showsLegacyHelp = true } label: {
-                        Label {
-                            Text("Old Fan Control helper is loaded")
-                                .foregroundStyle(.primary)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(warningColor)
-                        }
-                        .font(.callout.weight(.medium))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .buttonStyle(.plain)
-                    .alert("Old Fan Control helper is loaded", isPresented: $showsLegacyHelp) {
-                        Button("OK", role: .cancel) {}
-                    } message: {
-                        Text("Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon.")
-                    }
-                }
                 Button {
                     daemon.installOrUpdateDaemon()
                 } label: {
@@ -535,6 +515,25 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(isLight ? Color.white.opacity(0.86) : Color.primary.opacity(0.065),
                         in: RoundedRectangle(cornerRadius: 10))
+
+            if daemon.legacyHelperLoaded {
+                HStack(spacing: 8) {
+                    Text("Fan Control (fanctld) is also running")
+                        .font(.callout.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button("Disable…") { showsLegacyHelp = true }
+                        .fixedSize()
+                        .disabled(daemon.isInstalling || daemon.isUninstalling)
+                }
+                .settingsCard()
+                .alert("Disable Fan Control?", isPresented: $showsLegacyHelp) {
+                    Button("Disable Fan Control", role: .destructive) { daemon.disableLegacyHelper() }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("This stops the separate fanctld service and prevents it from starting again. Vent (ventd) stays installed and running. macOS will ask for administrator approval.")
+                }
+            }
         }
     }
 

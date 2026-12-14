@@ -109,8 +109,6 @@
 
 "General" = "Allgemein";
 "Edit Profile" = "Profil bearbeiten";
-"Old Fan Control helper is loaded" = "Alter Fan Control-Dienst geladen";
-"Updating Vent does not remove fanctld. For security, select Auto, then use Uninstall Helper in the original Fan Control app. If you no longer have it, ask your Mac administrator to disable com.fanctl.daemon." = "Ein Vent-Update entfernt fanctld nicht. Wähle zur Sicherheit Auto und dann Uninstall Helper in der ursprünglichen Fan Control-App. Fehlt die App, bitte die Mac-Administration, com.fanctl.daemon zu deaktivieren.";
 "Update Helper" = "Hilfsprogramm aktualisieren";
 "Appearance" = "Erscheinungsbild";
 "System" = "System";
@@ -139,3 +137,9 @@
 "Close settings" = "Einstellungen schließen";
 "Fan #%d" = "Lüfter %d";
 "Auto RPM" = "Auto U/min";
+"Fan Control (fanctld) is also running" = "Fan Control (fanctld) läuft ebenfalls";
+"Disable…" = "Deaktivieren…";
+"Disable Fan Control?" = "Fan Control deaktivieren?";
+"This stops the separate fanctld service and prevents it from starting again. Vent (ventd) stays installed and running. macOS will ask for administrator approval." = "Der separate Dienst fanctld wird gestoppt und nicht mehr automatisch gestartet. Vent (ventd) läuft weiter. macOS bittet um Administratorfreigabe.";
+"Disable Fan Control" = "Fan Control deaktivieren";
+"Vent needs permission to disable the separate Fan Control service (fanctld)." = "Vent benötigt die Erlaubnis, den separaten Dienst Fan Control (fanctld) zu deaktivieren.";

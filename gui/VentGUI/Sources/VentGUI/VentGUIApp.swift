@@ -740,6 +740,15 @@ final class VentDaemonManager: ObservableObject {
         finishHelperAction(result)
     }
 
+    func disableLegacyHelper() {
+        guard legacyHelperLoaded, !isInstalling, !isUninstalling, !isTerminating else { return }
+        isUninstalling = true
+        defer { isUninstalling = false }
+        let result = VentInstaller.disableLegacyHelper()
+        checkLegacyHelper()
+        if !result.success { finishHelperAction(result) }
+    }
+
     func confirmAndUninstallDaemon() {
         guard !isInstalling, !isUninstalling, !isTerminating else { return }
         let alert = NSAlert()
@@ -989,6 +998,29 @@ enum VentInstaller {
         let lines = description.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
         return lines.contains("state = running") && lines.contains("program = /usr/local/bin/fanctld") &&
             lines.contains("path = /Library/LaunchDaemons/com.fanctl.daemon.plist")
+    }
+
+    // Only the pre-rename job is eligible. Keep the files in place for rollback.
+    static let disableLegacyScript = #"""
+    set -eu
+    export PATH=/usr/bin:/bin:/usr/sbin:/sbin
+    job=system/com.fanctl.daemon
+    plist=/Library/LaunchDaemons/com.fanctl.daemon.plist
+    [ ! -L "$plist" ] && [ "$(stat -f '%Su %Sp' "$plist")" = 'root -rw-r--r--' ] || exit 1
+    [ "$(plutil -extract Label raw "$plist")" = com.fanctl.daemon ]
+    [ "$(plutil -extract ProgramArguments.0 raw "$plist")" = /usr/local/bin/fanctld ]
+    details=$(launchctl print "$job")
+    printf '%s\n' "$details" | grep -Eq '^[[:space:]]*program = /usr/local/bin/fanctld$'
+    printf '%s\n' "$details" | grep -Eq '^[[:space:]]*path = /Library/LaunchDaemons/com\.fanctl\.daemon\.plist$'
+    launchctl disable "$job"
+    launchctl bootout "$job"
+    launchctl print-disabled system | grep -Eq '"com\.fanctl\.daemon"[[:space:]]*=>[[:space:]]*disabled'
+    """#
+
+    @MainActor static func disableLegacyHelper() -> InstallResult {
+        runPrivilegedScript(disableLegacyScript,
+            prompt: VentLanguage.text("Vent needs permission to disable the separate Fan Control service (fanctld)."),
+            successMessage: "Fan Control disabled")
     }
 
     @MainActor static func installOrUpdateDaemon() -> InstallResult {
