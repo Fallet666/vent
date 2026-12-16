@@ -66,7 +66,7 @@ Set `SDKROOT` to select a particular installed macOS SDK if your default toolcha
 
 The script compiles the actual GUI view sources with a separate capture entry point, briefly shows sample windows, and saves light/dark PNGs in `docs/images/`. ScreenCaptureKit captures only this process’s own windows so the glass and material layers remain visible; it does not request access to other apps or the desktop. Values are deterministic sample readings, not measurements or cooling benchmarks. It never launches the app delegate or helper. The capture manager blocks refresh, uses an isolated nonexistent socket path, and runs with loud-fan notifications disabled. No fan-control commands are sent.
 
-The images show system light/dark appearance, not additional custom themes. They are rendered with the local macOS SDK and can differ from older systems. Re-run after visible UI changes.
+The script captures the light and dark examples. The [theme gallery](images/README.md#themes) uses separate captures of the Appearance picker and each illustrated theme in Auto Temp with the Gaming profile selected. They are rendered with the local macOS SDK and can differ from older systems. Re-run after visible UI changes.
 
 ## Lifecycle regression checks
 
