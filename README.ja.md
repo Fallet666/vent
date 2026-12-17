@@ -13,13 +13,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · 目標温度、ライト外観">
+  <img src="docs/images/theme-sunrise.png" width="320" alt="Gaming · 55 °C · 目標温度、ライト外観">
   &nbsp;&nbsp;
-  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · 目標温度、ダーク外観">
+  <img src="docs/images/quiet-neon.png" width="320" alt="Quiet · 70 °C · 目標温度、ダーク外観">
 </p>
 <p align="center">
   <em>スクリーンショットには、実際のVentの画面とサンプルの測定値を使用しています。</em><br>
-  <a href="#install">はじめる</a> &nbsp; · &nbsp; <a href="docs/images/README.md">すべてのスクリーンショットを見る</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
+  <a href="#install">はじめる</a> &nbsp; · &nbsp; <a href="docs/images/README.md">すべてのスクリーンショットを見る</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
 </p>
 
 <p align="center">

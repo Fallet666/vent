@@ -13,13 +13,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Target temperature, light appearance">
+  <img src="docs/images/theme-sunrise.png" width="320" alt="Gaming · 55 °C · Target temperature, light appearance">
   &nbsp;&nbsp;
-  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Target temperature, dark appearance">
+  <img src="docs/images/quiet-neon.png" width="320" alt="Quiet · 70 °C · Target temperature, dark appearance">
 </p>
 <p align="center">
   <em>Captured in Vent with sample readings.</em><br>
-  <a href="#install">Get started</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Explore all screenshots</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
+  <a href="#install">Get started</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Explore all screenshots</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
 </p>
 
 <p align="center">

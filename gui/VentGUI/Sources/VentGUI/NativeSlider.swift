@@ -86,6 +86,7 @@ struct NativeSlider: NSViewRepresentable {
         }
         nsView.isEnabled = isEnabled
         nsView.illustrated = theme.accent != nil
+        nsView.scaleInk = NSColor(theme.caption)
         nsView.trackFillColor = theme.accent.map { NSColor($0) }
         nsView.step = scale.step
         nsView.ticks = scale.ticks
@@ -169,6 +170,10 @@ final class TrackingSlider: NSSlider {
         }
     }
 
+    var scaleInk = NSColor.secondaryLabelColor {
+        didSet { if scaleInk != oldValue { needsDisplay = true } }
+    }
+
     var illustrated = false {
         didSet { if illustrated != oldValue { needsDisplay = true } }
     }
@@ -203,7 +208,7 @@ final class TrackingSlider: NSSlider {
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        let ink = illustrated ? NSColor(VentTheme.caption) : NSColor.secondaryLabelColor
+        let ink = illustrated ? scaleInk : NSColor.secondaryLabelColor
         let color = isEnabled ? ink : NSColor.disabledControlTextColor
         color.setFill()
         for rect in tickRects() {

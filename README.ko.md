@@ -13,13 +13,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · 목표 온도, 밝은 외관">
+  <img src="docs/images/theme-sunrise.png" width="320" alt="Gaming · 55 °C · 목표 온도, 밝은 외관">
   &nbsp;&nbsp;
-  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · 목표 온도, 어두운 외관">
+  <img src="docs/images/quiet-neon.png" width="320" alt="Quiet · 70 °C · 목표 온도, 어두운 외관">
 </p>
 <p align="center">
   <em>스크린샷은 실제 Vent 화면에 예시 측정값을 표시한 것입니다.</em><br>
-  <a href="#install">시작하기</a> &nbsp; · &nbsp; <a href="docs/images/README.md">모든 스크린샷 보기</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
+  <a href="#install">시작하기</a> &nbsp; · &nbsp; <a href="docs/images/README.md">모든 스크린샷 보기</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
 </p>
 
 <p align="center">

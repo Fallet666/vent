@@ -21,8 +21,8 @@ enum VentTheme: String, CaseIterable {
     var scheme: ColorScheme? {
         switch self {
         case .system: return nil
-        case .light: return .light
-        case .dark, .bornInVoid, .neon, .gothic, .sunrise, .sakura, .newYear: return .dark
+        case .light, .sunrise, .sakura: return .light
+        case .dark, .bornInVoid, .neon, .gothic, .newYear: return .dark
         }
     }
 
@@ -30,23 +30,33 @@ enum VentTheme: String, CaseIterable {
         switch self {
         case .system, .light, .dark: return nil
         case .bornInVoid: return Self.lilac
-        case .neon: return Color(rgb: 0xBFFF45)
-        case .gothic: return Color(rgb: 0xFFE2DC)
-        case .newYear: return Color(rgb: 0xFFE083)
-        case .sunrise: return Color(rgb: 0xFFCE29)
-        case .sakura: return Color(rgb: 0xFF85CD)
+        case .neon: return Color(rgb: 0x8FEBC4)
+        case .gothic: return Color(rgb: 0xE6CCB9)
+        case .newYear: return Color(rgb: 0xEED09A)
+        case .sunrise: return Color(rgb: 0x9C421B)
+        case .sakura: return Color(rgb: 0x983D5E)
         }
     }
 
     var highlight: Color {
+        self == .bornInVoid ? Self.lime : accent ?? .accentColor
+    }
+
+    var illustrated: Bool { accent != nil && self != .bornInVoid }
+    var selectedInk: Color { scheme == .light ? .white : .black }
+    var surface: Color {
         switch self {
-        case .bornInVoid: return Self.lime
-        case .gothic: return Color(rgb: 0xFF5970)
-        case .newYear: return Color(rgb: 0x85EBFF)
-        case .sunrise: return Color(rgb: 0xFF8661)
-        case .sakura: return Color(rgb: 0xFFD4EC)
-        default: return accent ?? .accentColor
+        case .neon: return Color(rgb: 0x19262D)
+        case .gothic: return Color(rgb: 0x2B1D26)
+        case .newYear: return Color(rgb: 0x173731)
+        case .sunrise: return Color(rgb: 0xFFFAF3)
+        case .sakura: return Color(rgb: 0xFFF9F9)
+        default: return Color(rgb: 0x101117)
         }
+    }
+
+    var caption: Color {
+        scheme == .light ? Color(rgb: 0x59494A) : Color(rgb: 0xD3D7E2)
     }
 
     var background: LinearGradient {
@@ -56,11 +66,11 @@ enum VentTheme: String, CaseIterable {
         case .light: stops = [0xFFFFFF, 0xF2F3F7]
         case .dark: stops = [0x37373D, 0x19191E]
         case .bornInVoid: stops = [0x1B0E2B, 0x07050C, 0x130920]
-        case .neon: stops = [0x191F15, 0x090C0B, 0x10160F]
-        case .gothic: stops = [0x470513, 0x09050E, 0x350009]
-        case .newYear: stops = [0x05366B, 0x001330, 0x0C3566]
-        case .sunrise: stops = [0x530B27, 0x210520, 0x420E01]
-        case .sakura: stops = [0x430C36, 0x1B071D, 0x3D0C22]
+        case .neon: stops = [0x142629, 0x0C151B]
+        case .gothic: stops = [0x27131F, 0x130F16]
+        case .newYear: stops = [0x12342E, 0x0A1D1D]
+        case .sunrise: stops = [0xFFEFDA, 0xF5E5D6]
+        case .sakura: stops = [0xFFF2F1, 0xF4E4E8]
         }
         return LinearGradient(colors: stops.map(Color.init(rgb:)), startPoint: .topLeading, endPoint: .bottomTrailing)
     }
@@ -73,9 +83,6 @@ enum VentTheme: String, CaseIterable {
         default: return .default
         }
     }
-
-    static let surface = Color(rgb: 0x101117)
-    static let caption = Color(rgb: 0xD3D7E2)
 
     static let lime = Color(red: 0.79, green: 1, blue: 0.29)
     static let lilac = Color(red: 0.78, green: 0.60, blue: 1)
@@ -99,10 +106,10 @@ struct ModeCardBackground: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         if let accent = theme.accent {
-            shape.fill(VentTheme.surface)
+            shape.fill(theme.surface)
                 .overlay(shape.fill(LinearGradient(colors: [accent.opacity(0.045), theme.highlight.opacity(0.025)],
                                                    startPoint: .topLeading, endPoint: .bottomTrailing)))
-                .overlay(shape.strokeBorder(accent.opacity(0.2), lineWidth: 0.6))
+                .overlay(shape.strokeBorder(accent.opacity(theme.illustrated ? 0.10 : 0.2), lineWidth: 0.6))
         } else if settings {
             RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.065))
         } else if #available(macOS 26, *) {
@@ -126,14 +133,12 @@ extension VentTheme {
     }
 
     private static let voidImage = image("BornInVoid")
-    private static let cross = image("Gothic")
     private static let scenes: [VentTheme: NSImage] = {
         guard let atlas = image("ThemeArt")?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return [:] }
-        // Gothic uses a square image so the cross fits in both the banner and thumbnail.
         let order: [VentTheme] = [.neon, .gothic, .sunrise, .sakura, .newYear]
         let height = atlas.height / order.count
         var result: [VentTheme: NSImage] = [:]
-        for (index, theme) in order.enumerated() where theme != .gothic {
+        for (index, theme) in order.enumerated() {
             let rect = CGRect(x: 0, y: index * height, width: atlas.width, height: height).insetBy(dx: 0, dy: 3)
             if let crop = atlas.cropping(to: rect) {
                 result[theme] = NSImage(cgImage: crop, size: rect.size)
@@ -146,7 +151,6 @@ extension VentTheme {
         switch self {
         case .system, .light, .dark: return nil
         case .bornInVoid: return Self.voidImage
-        case .gothic: return Self.cross
         default: return Self.scenes[self]
         }
     }
@@ -156,10 +160,34 @@ struct ThemeBanner: View {
     let theme: VentTheme
 
     var body: some View {
+        if theme.illustrated {
+            let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            theme.surface.overlay {
+                if let image = theme.artwork {
+                    Image(nsImage: image).resizable().scaledToFit()
+                        .frame(maxWidth: .infinity)
+                        .mask(LinearGradient(stops: [
+                            .init(color: .clear, location: 0.30),
+                            .init(color: .black, location: 0.41),
+                            .init(color: .black, location: 0.59),
+                            .init(color: .clear, location: 0.70)
+                        ], startPoint: .leading, endPoint: .trailing))
+                }
+            }
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(theme.highlight.opacity(0.14), lineWidth: 0.6))
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+        } else {
+            voidBanner
+        }
+    }
+
+    private var voidBanner: some View {
         Color.black.overlay {
             if let image = theme.artwork {
                 Image(nsImage: image).resizable()
-                    .aspectRatio(contentMode: theme == .gothic ? .fit : .fill)
+                    .scaledToFill()
                     .frame(maxWidth: .infinity)
                     .mask(LinearGradient(stops: [
                         .init(color: .clear, location: 0.33),
@@ -235,8 +263,8 @@ struct ThemeSample: View {
         let shape = RoundedRectangle(cornerRadius: compact ? 7 : 11, style: .continuous)
         HStack(spacing: 5) {
             if let image = theme.artwork {
-                Color.black
-                    .overlay { Image(nsImage: image).resizable().aspectRatio(contentMode: theme == .gothic ? .fit : .fill) }
+                theme.surface
+                    .overlay { Image(nsImage: image).resizable().scaledToFill().scaleEffect(theme.illustrated ? 0.88 : 1) }
                     .frame(width: compact ? 29 : 36, height: compact ? 22 : 38)
                     .clipShape(RoundedRectangle(cornerRadius: compact ? 5 : 8))
                     .accessibilityHidden(true)
@@ -317,6 +345,7 @@ struct ThemeChooser: View {
             .padding(10)
             .background(scheme == .dark ? Color(rgb: 0x24242D) : Color(rgb: 0xF6F6FA),
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .compositingGroup()
             .shadow(color: .black.opacity(0.22), radius: 12, y: 5)
         }
     }

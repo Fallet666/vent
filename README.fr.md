@@ -13,13 +13,13 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/temperature-light.png" width="320" alt="Gaming · 55 °C · Température cible, apparence claire">
+  <img src="docs/images/theme-sunrise.png" width="320" alt="Gaming · 55 °C · Température cible, apparence claire">
   &nbsp;&nbsp;
-  <img src="docs/images/quiet-dark.png" width="320" alt="Quiet · 70 °C · Température cible, apparence sombre">
+  <img src="docs/images/quiet-neon.png" width="320" alt="Quiet · 70 °C · Température cible, apparence sombre">
 </p>
 <p align="center">
   <em>Les captures montrent l’interface réelle de Vent avec des valeurs d’exemple.</em><br>
-  <a href="#install">Commencer</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Voir toutes les captures</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.10">v1.3.10</a>
+  <a href="#install">Commencer</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Voir toutes les captures</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
 </p>
 
 <p align="center">

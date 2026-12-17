@@ -12,21 +12,21 @@ Open **Settings → General → Appearance** to choose a theme. **System** follo
   <a href="theme-picker.png"><img src="theme-picker.png" width="272" alt="Vent appearance picker with all nine themes and Neon selected"></a>
 </p>
 
-### Illustrated themes · Vent 1.3.13
+### Illustrated themes · Vent 1.3.14
 
 Each preview shows the Gaming profile in Auto Temp with a 55 °C target.
 
 | **Neon** | **Gothic** |
 | :---: | :---: |
-| <a href="theme-neon.png"><img src="theme-neon.png" width="320" alt="Neon theme with a lime waveform"></a> | <a href="theme-gothic.png"><img src="theme-gothic.png" width="320" alt="Gothic theme with a silver cross on ruby glass"></a> |
+| <a href="theme-neon.png"><img src="theme-neon.png" width="320" alt="Neon theme with a mint ribbon of light"></a> | <a href="theme-gothic.png"><img src="theme-gothic.png" width="320" alt="Gothic theme with a silver cross on burgundy"></a> |
 
 | **Sunrise** | **Sakura** |
 | :---: | :---: |
-| <a href="theme-sunrise.png"><img src="theme-sunrise.png" width="320" alt="Sunrise theme with a striped orange sun"></a> | <a href="theme-sakura.png"><img src="theme-sakura.png" width="320" alt="Sakura theme with a pink moon and torii gate"></a> |
+| <a href="theme-sunrise.png"><img src="theme-sunrise.png" width="320" alt="Sunrise theme with a sunrise over misty mountains"></a> | <a href="theme-sakura.png"><img src="theme-sakura.png" width="320" alt="Sakura theme with a cherry blossom branch"></a> |
 
 | **Born In Void** | **New Year** |
 | :---: | :---: |
-| <a href="theme-bornInVoid.png"><img src="theme-bornInVoid.png" width="320" alt="Born In Void theme with a violet alien"></a> | <a href="theme-newYear.png"><img src="theme-newYear.png" width="320" alt="New Year theme with an illuminated Christmas tree"></a> |
+| <a href="theme-bornInVoid.png"><img src="theme-bornInVoid.png" width="320" alt="Born In Void theme with a violet alien"></a> | <a href="theme-newYear.png"><img src="theme-newYear.png" width="320" alt="New Year theme with a gold tree on pine green"></a> |
 
 ## Auto Temp
 
