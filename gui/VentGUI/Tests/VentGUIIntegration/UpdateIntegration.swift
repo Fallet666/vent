@@ -134,6 +134,21 @@ enum UpdateIntegration {
             check(promotion.appUpdateAvailable && promotion.latestReleaseVersion == "v1.3.9", "stable offered to installed beta in both channels")
             check(UpdateChannel.saved() == channel, "promotion preserves selected channel")
         }
+        defaults.set(UpdateChannel.beta.rawValue, forKey: UpdateChannel.preferenceKey)
+        defaults.set(true, forKey: VentDaemonManager.updateChecksEnabledKey)
+        ReleaseProtocol.respond = { _ in (200, data([beta, fixture("v1.3.10"), stable])) }
+        let scheduled = VentDaemonManager(startRefreshLoop: false, fetchRelease: { channel in
+            try await ReleaseChecker.fetch(channel: channel, session: session)
+        })
+        scheduled.bundledVersion = "1.3.9-beta.2"
+        scheduled.checkForUpdatesIfDue()
+        check(!scheduled.isCheckingForUpdates, "recent check throttled on reopen")
+        defaults.set(Date.distantPast, forKey: VentDaemonManager.lastUpdateCheckDateKey)
+        scheduled.checkForUpdatesIfDue()
+        await LifecycleIntegration.waitUntil("daily release check finished") { !scheduled.isCheckingForUpdates }
+        check(scheduled.appUpdateAvailable && scheduled.dmgDownloadURL?.path.contains("/v1.3.10/") == true &&
+              UpdateChannel.saved() == .beta, "Beta recommends newer stable DMG without switching channels")
+
         let downloadBase = ProcessInfo.processInfo.environment["VENT_TEST_DOWNLOAD_URL"]!
         for suffix in ["/artifact.dmg", "/missing.dmg"] {
             let downloader = UpdateDownloader()

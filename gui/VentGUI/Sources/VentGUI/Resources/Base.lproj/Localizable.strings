@@ -95,7 +95,7 @@
 "Update channel" = "Update channel";
 "Stable" = "Stable";
 "Beta" = "Beta";
-"Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app." = "Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app.";
+"Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent." = "Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent.";
 
 "Menu bar" = "Menu bar";
 "Fan icon" = "Fan icon";

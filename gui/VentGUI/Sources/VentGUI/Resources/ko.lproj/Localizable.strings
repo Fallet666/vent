@@ -95,7 +95,7 @@
 "Update channel" = "업데이트 채널";
 "Stable" = "안정 버전";
 "Beta" = "베타";
-"Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app." = "베타 채널에는 사전 출시 버전이 포함됩니다. 안정 채널은 안정 버전 업데이트만 제공하며, 설치된 앱을 이전 버전으로 되돌리지 않습니다.";
+"Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent." = "Beta에서는 안정 버전과 베타 버전 중 최신 버전을 제공합니다. Stable로 전환해도 이전 버전으로 돌아가지 않습니다.";
 
 "Menu bar" = "메뉴 막대";
 "Fan icon" = "팬 아이콘";

@@ -19,7 +19,7 @@
 </p>
 <p align="center">
   <em>스크린샷은 실제 Vent 화면에 예시 측정값을 표시한 것입니다.</em><br>
-  <a href="#install">시작하기</a> &nbsp; · &nbsp; <a href="docs/images/README.md">모든 스크린샷 보기</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
+  <a href="#install">시작하기</a> &nbsp; · &nbsp; <a href="docs/images/README.md">모든 스크린샷 보기</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.15">v1.3.15</a>
 </p>
 
 <p align="center">

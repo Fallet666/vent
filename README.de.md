@@ -19,7 +19,7 @@
 </p>
 <p align="center">
   <em>Die Screenshots zeigen die echte Vent-Oberfläche mit Beispielwerten.</em><br>
-  <a href="#install">Loslegen</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Alle Screenshots ansehen</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
+  <a href="#install">Loslegen</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Alle Screenshots ansehen</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.15">v1.3.15</a>
 </p>
 
 <p align="center">

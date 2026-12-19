@@ -19,7 +19,7 @@
 </p>
 <p align="center">
   <em>截图展示了真实的 Vent 界面，读数为示例数据。</em><br>
-  <a href="#install">开始使用</a> &nbsp; · &nbsp; <a href="docs/images/README.md">查看所有截图</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
+  <a href="#install">开始使用</a> &nbsp; · &nbsp; <a href="docs/images/README.md">查看所有截图</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.15">v1.3.15</a>
 </p>
 
 <p align="center">

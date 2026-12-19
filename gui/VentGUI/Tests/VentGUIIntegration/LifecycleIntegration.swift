@@ -128,6 +128,22 @@ struct LifecycleIntegration {
 
         if scenario == "profiles" {
             checkSliderScale()
+            let screen = NSRect(x: 0, y: 0, width: 1728, height: 1117)
+            let visible = NSRect(x: 0, y: 82, width: 1728, height: 1002)
+            for anchor in [nil, NSRect.zero, NSRect(x: 0, y: 0, width: 24, height: 24)] {
+                let frame = AppDelegate.panelFrame(size: AppDelegate.preferredPanelSize, anchor: anchor,
+                                                   screen: screen, visible: visible)
+                check(frame.maxY == 1076 && frame.maxX == 1720, "missing status item falls back to top right")
+            }
+            let left = screen.offsetBy(dx: -1728, dy: -100)
+            let item = NSRect(x: -512, y: left.maxY - 24, width: 24, height: 24)
+            let frame = AppDelegate.panelFrame(size: AppDelegate.preferredPanelSize, anchor: item,
+                                               screen: left, visible: left)
+            check(frame.midX == item.midX && frame.maxY == item.minY - 8, "fullscreen on left display")
+            let hidden = AppDelegate.panelFrame(size: NSSize(width: 320, height: 2000),
+                anchor: item.offsetBy(dx: 480, dy: 24), screen: left, visible: left)
+            check(hidden.maxX == left.maxX - 8 && hidden.maxY == left.maxY - 8 &&
+                  hidden.minY == left.minY + 8, "hidden menu and oversized panel stay onscreen")
 
             let delegate = NSApp.delegate as! AppDelegate
             let wasActive = NSApp.isActive

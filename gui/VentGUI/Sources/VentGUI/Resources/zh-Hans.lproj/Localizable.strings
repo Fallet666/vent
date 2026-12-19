@@ -95,7 +95,7 @@
 "Update channel" = "更新渠道";
 "Stable" = "稳定版";
 "Beta" = "测试版";
-"Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app." = "测试版渠道包含预发布版本。切换到稳定版渠道后，仅接收稳定版更新，不会将已安装的应用降级。";
+"Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent." = "Beta 会提供稳定版和测试版中较新的版本。切换到 Stable 不会降级 Vent。";
 
 "Menu bar" = "菜单栏";
 "Fan icon" = "风扇图标";

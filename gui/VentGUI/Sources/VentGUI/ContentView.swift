@@ -673,7 +673,7 @@ struct ContentView: View {
             }
             .disabled(daemon.isDownloadingUpdate || daemon.isInstallingUpdate)
             .onChange(of: updateChannelRaw) { _ in daemon.updateChannelChanged() }
-            Text(VentLanguage.text("Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app."))
+            Text(VentLanguage.text("Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent."))
                 .font(.caption)
                 .modifier(PanelCaption())
             Toggle(VentLanguage.text("Automatically check for updates"), isOn: $updateChecksAutomatically)
@@ -745,6 +745,21 @@ struct ContentView: View {
             .help(settingsVisible ? "Close settings" : "Settings")
             .accessibilityLabel(settingsVisible ? Text("Close settings") : Text("Settings"))
             Spacer()
+            if daemon.appUpdateAvailable, let version = daemon.latestReleaseVersion,
+               !settingsVisible, profileToEdit == nil, daemon.hasCompletedOnboarding || daemon.daemonOnline {
+                Button {
+                    settingsSection = .updates
+                    showsSettings = true
+                } label: {
+                    Label(version, systemImage: "arrow.down.circle.fill")
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                }
+                .buttonStyle(.plain)
+                .foregroundColor(theme.accent ?? .accentColor)
+                .accessibilityLabel(Text(String(format: VentLanguage.text("Version %@ is available"), version)))
+                Spacer()
+            }
             Button(VentLanguage.text("Quit Vent")) {
                 daemon.quit()
             }

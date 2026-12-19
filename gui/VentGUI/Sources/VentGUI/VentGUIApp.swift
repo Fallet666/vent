@@ -75,8 +75,9 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         guard VentDaemonManager.consumePendingHelperUpdate(currentVersion: daemon.bundledVersion) else { return }
 
         DispatchQueue.main.async {
-            self.showPanel()
+            // The modal authorization flow can start before the status item is laid out.
             self.daemon.installOrUpdateDaemon()
+            self.showPanel()
         }
     }
 
@@ -126,15 +127,26 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func showPanel() {
-        guard let button = statusItem?.button,
-              let buttonWindow = button.window,
-              let screen = buttonWindow.screen ?? NSScreen.main else { return }
         daemon.isPanelVisible = true
         daemon.checkLegacyHelper()
         daemon.refresh()
 
         let panel = panel ?? makePanel()
         self.panel = panel
+        daemon.checkForUpdatesIfDue()
+        positionPanel(panel)
+        panel.orderFrontRegardless()
+    }
+
+    public func applicationDidChangeScreenParameters(_ notification: Notification) {
+        if let panel, panel.isVisible { positionPanel(panel) }
+    }
+
+    private func positionPanel(_ panel: VentPanel) {
+        let button = statusItem?.button
+        let window = button?.window
+        let anchor = button.flatMap { window?.convertToScreen($0.convert($0.bounds, to: nil)) }
+        guard let screen = window?.screen ?? NSScreen.main else { return }
         var panelSize = Self.preferredPanelSize
         if let measuredPanelHeight {
             panelSize.height = measuredPanelHeight
@@ -143,10 +155,8 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         } else if daemon.controlMode == .auto {
             panelSize.height = 250
         }
-        panelSize.height = min(panelSize.height, screen.visibleFrame.height - 24)
-        panel.setFrame(NSRect(origin: panelOrigin(for: button, panelSize: panelSize, screen: screen),
-                              size: panelSize), display: false)
-        panel.orderFrontRegardless()
+        let frame = Self.panelFrame(size: panelSize, anchor: anchor, screen: screen.frame, visible: screen.visibleFrame)
+        if panel.frame != frame { panel.setFrame(frame, display: panel.isVisible) }
     }
 
     private func closePanel() {
@@ -218,26 +228,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private func fitPanel(to height: CGFloat) {
         let preferredHeight = max(height, 250)
         measuredPanelHeight = preferredHeight
-        guard let panel, panel.isVisible, let screen = panel.screen else { return }
-
-        var frame = panel.frame
-        let availableHeight = frame.maxY - screen.visibleFrame.minY - 8
-        let fittedHeight = min(preferredHeight, availableHeight)
-        guard fittedHeight > 0, fittedHeight != frame.height else { return }
-        frame.origin.y = frame.maxY - fittedHeight
-        frame.size.height = fittedHeight
-        panel.setFrame(frame, display: true)
+        guard let panel, panel.isVisible else { return }
+        positionPanel(panel)
     }
 
-    private func panelOrigin(for button: NSStatusBarButton, panelSize: NSSize, screen: NSScreen) -> NSPoint {
-        guard let buttonWindow = button.window else { return NSPoint(x: 24, y: 24) }
-        let buttonFrame = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
-        let visibleFrame = screen.visibleFrame
-        let preferredX = buttonFrame.midX - panelSize.width / 2
-        let preferredY = buttonFrame.minY - panelSize.height - 8
-        let clampedX = min(max(preferredX, visibleFrame.minX + 8), visibleFrame.maxX - panelSize.width - 8)
-        let clampedY = max(preferredY, visibleFrame.minY + 8)
-        return NSPoint(x: clampedX, y: clampedY)
+    static func panelFrame(size: NSSize, anchor: NSRect?, screen: NSRect, visible: NSRect) -> NSRect {
+        let bounds = visible.insetBy(dx: 8, dy: 8)
+        var x = bounds.maxX - size.width
+        var top = bounds.maxY
+        // AppKit can report a placeholder at (0, 0) during launch or a display change.
+        if let anchor, !anchor.isEmpty, anchor.midX >= screen.minX, anchor.midX < screen.maxX,
+           anchor.maxY >= visible.maxY - 1, anchor.minY <= screen.maxY {
+            x = min(max(anchor.midX - size.width / 2, bounds.minX), x)
+            top = min(top, anchor.minY - 8)
+        }
+        let height = min(size.height, max(0, top - bounds.minY))
+        return NSRect(x: x, y: top - height, width: size.width, height: height)
     }
 
     @objc private func quit() {
@@ -459,10 +465,9 @@ final class VentDaemonManager: ObservableObject {
 
     private static let updateCheckInterval: TimeInterval = 24 * 60 * 60
 
-    private func shouldPerformScheduledCheck() -> Bool {
-        guard UserDefaults.standard.bool(forKey: Self.updateChecksEnabledKey) else { return false }
+    func checkForUpdatesIfDue() {
         let lastCheckDate = UserDefaults.standard.object(forKey: Self.lastUpdateCheckDateKey) as? Date ?? .distantPast
-        return Date().timeIntervalSince(lastCheckDate) >= Self.updateCheckInterval
+        if Date().timeIntervalSince(lastCheckDate) >= Self.updateCheckInterval { checkForUpdatesIfEnabled() }
     }
 
     func updateChannelChanged() {

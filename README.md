@@ -19,7 +19,7 @@
 </p>
 <p align="center">
   <em>Captured in Vent with sample readings.</em><br>
-  <a href="#install">Get started</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Explore all screenshots</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
+  <a href="#install">Get started</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Explore all screenshots</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.15">v1.3.15</a>
 </p>
 
 <p align="center">

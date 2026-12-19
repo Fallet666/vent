@@ -95,7 +95,7 @@
 "Update channel" = "Канал обновлений";
 "Stable" = "Стабильный";
 "Beta" = "Бета";
-"Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app." = "Бета-канал включает предварительные версии. Стабильный канал предлагает только стабильные обновления, но не откатывает установленную версию.";
+"Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent." = "В канале Beta доступна самая свежая версия, стабильная или бета. Переход на Stable не откатывает Vent.";
 
 "Menu bar" = "Строка меню";
 "Fan icon" = "Значок вентилятора";

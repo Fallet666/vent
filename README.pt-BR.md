@@ -19,7 +19,7 @@
 </p>
 <p align="center">
   <em>As capturas mostram a interface real do Vent com valores de exemplo.</em><br>
-  <a href="#install">Comece agora</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Ver todas as capturas</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.14">v1.3.14</a>
+  <a href="#install">Comece agora</a> &nbsp; · &nbsp; <a href="docs/images/README.md">Ver todas as capturas</a> &nbsp; · &nbsp; <a href="https://github.com/Fallet666/vent/releases/tag/v1.3.15">v1.3.15</a>
 </p>
 
 <p align="center">

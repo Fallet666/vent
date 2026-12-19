@@ -95,7 +95,7 @@
 "Update channel" = "Canal de mise à jour";
 "Stable" = "Stable";
 "Beta" = "Bêta";
-"Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app." = "Le canal bêta inclut les préversions. Le canal stable propose uniquement des mises à jour stables, sans revenir à une version antérieure.";
+"Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent." = "Beta propose la version la plus récente, stable ou bêta. Passer à Stable ne réinstalle pas une ancienne version.";
 
 "Menu bar" = "Barre des menus";
 "Fan icon" = "Icône du ventilateur";

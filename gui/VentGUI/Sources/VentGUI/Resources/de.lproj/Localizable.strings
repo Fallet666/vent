@@ -95,7 +95,7 @@
 "Update channel" = "Update-Kanal";
 "Stable" = "Stabil";
 "Beta" = "Beta";
-"Beta includes early releases. Switch to Stable to receive only stable updates; this does not downgrade the app." = "Beta enthält Vorabversionen. Der stabile Kanal bietet nur stabile Updates; die installierte App wird dadurch nicht zurückgestuft.";
+"Beta offers the newest stable or beta version. Switching to Stable never downgrades Vent." = "Beta bietet die neueste stabile Version oder Beta an. Beim Wechsel zu Stable bleibt die installierte Version erhalten.";
 
 "Menu bar" = "Menüleiste";
 "Fan icon" = "Lüftersymbol";
